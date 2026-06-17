@@ -1,0 +1,1777 @@
+<?php
+/*
+ * Shortcode [analyse_course]  — v3.0
+ * Analyse complète : saisie semi-automatique + manuelle
+ */
+
+add_shortcode('analyse_course', 'analyse_course_shortcode');
+
+function analyse_course_shortcode() {
+    ob_start(); ?>
+<div id="acw">
+
+<!-- ══════════════════════════════════
+     STYLES
+══════════════════════════════════ -->
+<style>
+#acw *{box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif}
+#acw{max-width:1400px;margin:0 auto;padding:20px;background:#f0f4f8;min-height:100vh}
+.ac-card{background:#fff;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.08);padding:24px;margin-bottom:20px}
+.ac-card h2{margin:0 0 16px;font-size:1.1rem;color:#1a2e4a;border-left:4px solid #0066cc;padding-left:10px}
+.ac-card h3{margin:12px 0 8px;font-size:.95rem;color:#2c4a6e}
+.ac-form-row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+.ac-form-group{display:flex;flex-direction:column;gap:5px;flex:1;min-width:200px}
+.ac-form-group label{font-size:.82rem;font-weight:600;color:#4a6080}
+.ac-form-group input,.ac-form-group select{padding:9px 13px;border:2px solid #e0e8f0;border-radius:8px;font-size:.93rem;transition:border .2s}
+.ac-form-group input:focus,.ac-form-group select:focus{outline:none;border-color:#0066cc}
+.ac-btn{padding:9px 20px;border:none;border-radius:8px;font-size:.88rem;font-weight:600;cursor:pointer;transition:all .2s}
+.ac-btn-primary{background:#0066cc;color:#fff}.ac-btn-primary:hover{background:#0052a3}
+.ac-btn-success{background:#16a34a;color:#fff}.ac-btn-success:hover{background:#15803d}
+.ac-btn-outline{background:#fff;color:#0066cc;border:2px solid #0066cc}.ac-btn-outline:hover{background:#e8f0fb}
+.ac-btn-danger{background:#dc2626;color:#fff}.ac-btn-danger:hover{background:#b91c1c}
+.ac-btn-sm{padding:5px 12px;font-size:.8rem}
+/* KPI */
+.ac-kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.ac-kpi{border-radius:10px;padding:14px;text-align:center;border:1px solid #cce0ff;background:linear-gradient(135deg,#f0f7ff,#e8f0fb)}
+.ac-kpi .val{font-size:1.5rem;font-weight:700;color:#0066cc}
+.ac-kpi .lbl{font-size:.72rem;color:#5a7a9a;margin-top:3px}
+.ac-kpi.green{background:linear-gradient(135deg,#f0fdf4,#dcfce7);border-color:#86efac}.ac-kpi.green .val{color:#16a34a}
+.ac-kpi.red{background:linear-gradient(135deg,#fff1f2,#ffe4e6);border-color:#fca5a5}.ac-kpi.red .val{color:#dc2626}
+.ac-kpi.orange{background:linear-gradient(135deg,#fffbeb,#fef3c7);border-color:#fde68a}.ac-kpi.orange .val{color:#d97706}
+/* Tables */
+.ac-table-wrap{overflow-x:auto}
+.ac-table{width:100%;border-collapse:collapse;font-size:.86rem}
+.ac-table th{background:#1a2e4a;color:#fff;padding:9px 12px;text-align:left;white-space:nowrap}
+.ac-table td{padding:8px 12px;border-bottom:1px solid #e8edf2;white-space:nowrap}
+.ac-table tr:hover td{background:#f0f7ff}
+.ac-table tr:last-child td{border-bottom:none}
+/* Entry grid inputs */
+.ac-time-inp{width:130px;padding:6px 10px;border:2px solid #e0e8f0;border-radius:6px;font-size:.9rem;font-family:monospace}
+.ac-time-inp.from-sql{border-color:#86efac;background:#f0fdf4}
+.ac-time-inp.manual{border-color:#fde68a;background:#fffbeb}
+.ac-stroke-inp{width:90px;padding:6px 10px;border:2px solid #e0e8f0;border-radius:6px;font-size:.9rem;text-align:center}
+/* Badge */
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:.72rem;font-weight:700}
+.badge-green{background:#dcfce7;color:#16a34a}
+.badge-red{background:#ffe4e6;color:#dc2626}
+.badge-orange{background:#fef3c7;color:#d97706}
+.badge-blue{background:#dbeafe;color:#1d4ed8}
+.badge-gray{background:#f1f5f9;color:#64748b}
+.badge-amber{background:#fff3cd;color:#92400e;font-weight:700}
+.badge-purple{background:#ede9fe;color:#5b21b6;font-weight:700}
+/* Profile */
+.ac-profile{display:flex;align-items:center;gap:18px;padding:16px 20px;background:linear-gradient(135deg,#1a2e4a,#2c4a6e);border-radius:10px;color:#fff;margin-bottom:18px;flex-wrap:wrap}
+.ac-profile .pname{font-size:1.25rem;font-weight:700}
+.ac-profile .pmeta{font-size:.82rem;opacity:.82;margin-top:3px}
+.ac-profile .pstyle{padding:5px 14px;border-radius:20px;font-size:.78rem;font-weight:700;margin-top:6px;display:inline-block}
+/* Charts */
+.ac-charts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:18px;margin-top:14px}
+.ac-chart-box{background:#fafcff;border:1px solid #e0eaf4;border-radius:10px;padding:14px}
+.ac-chart-box h4{margin:0 0 10px;font-size:.87rem;color:#2c4a6e;text-align:center}
+.ac-chart-box canvas{max-height:240px}
+/* Analysis box */
+.ac-abox{background:linear-gradient(135deg,#f8faff,#eef4ff);border:1px solid #cce0ff;border-radius:10px;padding:14px;margin-top:14px}
+.ac-abox p{margin:5px 0;font-size:.88rem;color:#2c4a6e}
+.ac-abox strong{color:#0066cc}
+/* Tabs */
+.ac-tabs{display:flex;gap:3px;border-bottom:2px solid #e0e8f0;margin-bottom:18px;flex-wrap:wrap}
+.ac-tab{padding:9px 18px;border:none;background:none;cursor:pointer;font-size:.87rem;font-weight:600;color:#6a8aa8;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .2s}
+.ac-tab.active{color:#0066cc;border-bottom-color:#0066cc}
+.ac-tab-content{display:none}.ac-tab-content.active{display:block}
+/* Legend */
+.ac-legend{display:flex;gap:16px;font-size:.8rem;margin-bottom:14px;flex-wrap:wrap}
+.ac-legend span{display:flex;align-items:center;gap:5px}
+.ac-legend .dot{width:12px;height:12px;border-radius:3px}
+.dot-sql{background:#16a34a}.dot-manual{background:#d97706}.dot-empty{background:#e0e8f0;border:1px solid #ccc}
+/* Info banner */
+.ac-info-banner{padding:10px 16px;background:linear-gradient(90deg,#e8f0fb,#f0f7ff);border:1px solid #cce0ff;border-radius:8px;margin-bottom:16px;font-size:.9rem;color:#1a2e4a}
+.ac-info-banner strong{color:#0066cc}
+/* Misc */
+.ac-hidden{display:none!important}
+.ac-loading{text-align:center;padding:30px;color:#6a8aa8;font-size:.95rem}
+.ac-loading::after{content:'';display:inline-block;width:18px;height:18px;border:3px solid #cce0ff;border-top-color:#0066cc;border-radius:50%;animation:acspin .8s linear infinite;margin-left:8px;vertical-align:middle}
+@keyframes acspin{to{transform:rotate(360deg)}}
+.ac-compare-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+@media(max-width:600px){.ac-charts-grid{grid-template-columns:1fr}.ac-kpi-grid{grid-template-columns:repeat(2,1fr)}}
+/* ── Bouton bascule de langue ── */
+.ac-lang-toggle{display:flex;gap:6px;justify-content:flex-end;margin-bottom:14px}
+.ac-lang-btn{padding:5px 18px;border:2px solid #0066cc;border-radius:20px;font-size:.85rem;font-weight:700;cursor:pointer;background:#fff;color:#0066cc;transition:all .2s;font-family:'Segoe UI',Tahoma,Arial,sans-serif}
+.ac-lang-btn.active{background:#0066cc;color:#fff}
+/* ── RTL overrides ── */
+#acw.rtl{direction:rtl}
+#acw.rtl .ac-card h2{border-left:none;border-right:4px solid #0066cc;padding-left:0;padding-right:10px;text-align:right}
+#acw.rtl .ac-card h3{text-align:right}
+#acw.rtl .ac-form-row{flex-direction:row-reverse}
+#acw.rtl .ac-form-group{text-align:right}
+#acw.rtl .ac-tabs{flex-direction:row-reverse}
+#acw.rtl .ac-legend{flex-direction:row-reverse}
+#acw.rtl .ac-legend span{flex-direction:row-reverse}
+#acw.rtl .ac-table th,#acw.rtl .ac-table td{text-align:right}
+#acw.rtl .ac-profile{flex-direction:row-reverse}
+#acw.rtl .ac-compare-row{flex-direction:row-reverse}
+#acw.rtl .ac-abox p{text-align:right}
+#acw.rtl .ac-info-banner{text-align:right}
+#acw.rtl .ac-kpi .val{direction:ltr}
+#acw.rtl .ac-time-inp{direction:ltr;text-align:left}
+#acw.rtl .ac-stroke-inp{direction:ltr;text-align:center}
+#acw.rtl #ac-entry-status{display:block;text-align:right}
+/* ── Tableau explicatif (toujours RTL/AR) ── */
+.ac-explain-wrap{background:#f6f8fb;border:1px solid #e0e8f0;border-radius:10px;overflow:hidden;margin-top:20px}
+.ac-explain-wrap h5{margin:0;padding:9px 14px;background:#e4eaf2;color:#1a2e4a;font-size:.83rem;font-weight:700;text-align:right;direction:rtl;border-bottom:1px solid #d0dae8}
+.ac-explain-tbl{width:100%;border-collapse:collapse;font-size:.82rem;direction:rtl;text-align:right}
+.ac-explain-tbl th{background:#edf0f4;color:#1a2e4a;padding:8px 12px;font-weight:700}
+.ac-explain-tbl td{padding:8px 12px;border-bottom:1px solid #e8edf2;vertical-align:top;line-height:1.55}
+.ac-explain-tbl tr:last-child td{border-bottom:none}
+.ac-explain-tbl .eterm{font-weight:700;color:#1a2e4a;white-space:nowrap}
+</style>
+
+<!-- Bascule langue -->
+<div class="ac-lang-toggle">
+    <button class="ac-lang-btn active" data-lang="en" onclick="setAcLang('en')">EN</button>
+    <button class="ac-lang-btn" data-lang="ar" onclick="setAcLang('ar')">عربي</button>
+</div>
+
+<!-- ══════════════════════════════════
+     SECTION 1 — SÉLECTION
+══════════════════════════════════ -->
+<div class="ac-card">
+    <h2 data-i18n="sec_selection">1. Race Selection</h2>
+    <div class="ac-form-row">
+        <div class="ac-form-group" style="flex:2;min-width:250px">
+            <label data-i18n="label_swimmer">Swimmer (name, first name or license)</label>
+            <input type="text" id="ac-search-swimmer" placeholder="Search for a swimmer..." autocomplete="off">
+            <div id="ac-swimmer-sug" style="position:relative"></div>
+        </div>
+        <div class="ac-form-group" style="flex:3;min-width:280px">
+            <label data-i18n="label_race">Race — all (heats, finals, relays)</label>
+            <select id="ac-race-sel" disabled>
+                <option value="" data-i18n="opt_race">-- Select a race --</option>
+            </select>
+        </div>
+        <div>
+            <button class="ac-btn ac-btn-primary" id="ac-btn-load" data-i18n="btn_load">Load Race</button>
+        </div>
+    </div>
+    <input type="hidden" id="ac-sel-license">
+</div>
+
+<!-- ══════════════════════════════════
+     SECTION 2 — GRILLE DE SAISIE
+══════════════════════════════════ -->
+<div id="ac-entry-wrap" class="ac-hidden">
+    <div class="ac-card">
+        <h2><span data-i18n="sec_entry">2. Race Data</span> <span id="ac-entry-title" style="font-weight:400;color:#4a6080;font-size:.95rem"></span></h2>
+        <div id="ac-info-banner" class="ac-info-banner"></div>
+        <div class="ac-legend">
+            <span><span class="dot dot-sql"></span> <span data-i18n="legend_sql">SQL Data (pre-filled)</span></span>
+            <span><span class="dot dot-manual"></span> <span data-i18n="legend_manual">Manual Entry</span></span>
+            <span><span class="dot dot-empty"></span> <span data-i18n="legend_empty">Empty (to complete)</span></span>
+        </div>
+        <div class="ac-table-wrap">
+            <table class="ac-table">
+                <thead><tr>
+                    <th data-i18n="th_dist">Distance</th>
+                    <th><span data-i18n="th_cumtime">Cumulative Time</span> <small style="opacity:.7">(mm:ss.cc)</small></th>
+                    <th data-i18n="th_strokes">Stroke Count</th>
+                    <th data-i18n="th_source">Source</th>
+                </tr></thead>
+                <tbody id="ac-entry-tbody"></tbody>
+            </table>
+        </div>
+        <div style="margin-top:18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+            <button class="ac-btn ac-btn-success" id="ac-btn-analyse" data-i18n="btn_analyse">Analyse</button>
+            <button class="ac-btn ac-btn-outline ac-btn-sm" id="ac-btn-clear" data-i18n="btn_clear">Clear manual entry</button>
+            <span id="ac-entry-status" style="font-size:.82rem;color:#6a8aa8"></span>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SECTION 3 — RÉSULTATS
+══════════════════════════════════ -->
+<div id="ac-results-wrap" class="ac-hidden">
+
+    <div class="ac-profile" id="ac-profile"></div>
+
+    <div class="ac-card">
+        <div class="ac-tabs">
+            <button class="ac-tab active" data-tab="splits" data-i18n="tab_splits">Splits &amp; Speed</button>
+            <button class="ac-tab" data-tab="pacing" data-i18n="tab_pacing">Pacing &amp; Analysis</button>
+            <button class="ac-tab" data-tab="charts" data-i18n="tab_charts">Charts</button>
+            <button class="ac-tab" data-tab="strokes" data-i18n="tab_strokes">Stroke Analysis</button>
+            <button class="ac-tab" data-tab="compare" data-i18n="tab_compare">Comparison</button>
+        </div>
+
+        <!-- SPLITS -->
+        <div class="ac-tab-content active" id="tab-splits">
+            <div class="ac-kpi-grid" id="ac-kpi-splits"></div>
+            <div class="ac-table-wrap">
+                <table class="ac-table">
+                    <thead><tr>
+                        <th data-i18n="th_phase">Phase</th><th data-i18n="th_dist">Distance</th><th data-i18n="th_s_cum">Cumulative Time</th><th data-i18n="th_s_split">Real Split</th>
+                        <th data-i18n="th_s_vel">Speed (m/s)</th><th data-i18n="th_s_velmin">Speed (m/min)</th>
+                        <th data-i18n="th_s_ecart">Gap vs L1</th><th data-i18n="th_s_perte">Cumul. Loss</th><th data-i18n="th_s_trend">Trend</th>
+                    </tr></thead>
+                    <tbody id="ac-splits-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- PACING -->
+        <div class="ac-tab-content" id="tab-pacing">
+            <div id="ac-pacing-content"></div>
+        </div>
+
+        <!-- GRAPHIQUES -->
+        <div class="ac-tab-content" id="tab-charts">
+            <div class="ac-charts-grid">
+                <div class="ac-chart-box"><h4 data-i18n="chart_vel_h">Speed per length (m/s)</h4><canvas id="chart-velocity"></canvas></div>
+                <div class="ac-chart-box"><h4 data-i18n="chart_spl_h">Real splits (seconds)</h4><canvas id="chart-splits"></canvas></div>
+                <div class="ac-chart-box"><h4 data-i18n="chart_loss_h">Performance loss (%)</h4><canvas id="chart-loss"></canvas></div>
+                <div class="ac-chart-box"><h4 data-i18n="chart_fat_h">Fatigue curve (normalized speed %)</h4><canvas id="chart-fatigue"></canvas></div>
+                <div class="ac-chart-box ac-hidden" id="box-vel-str"><h4 data-i18n="chart_vs_h">Speed vs Stroke Count</h4><canvas id="chart-vel-str"></canvas></div>
+                <div class="ac-chart-box ac-hidden" id="box-str-len"><h4 data-i18n="chart_sl_h">Stroke Length per length (m)</h4><canvas id="chart-str-len"></canvas></div>
+            </div>
+        </div>
+
+        <!-- STROKES -->
+        <div class="ac-tab-content" id="tab-strokes">
+            <div id="ac-strokes-content">
+                <p style="color:#6a8aa8;padding:20px 0">Saisissez les attaques de bras dans la grille ci-dessus, puis cliquez sur <strong>Analyser</strong>.</p>
+            </div>
+        </div>
+
+        <!-- COMPARAISON -->
+        <div class="ac-tab-content" id="tab-compare">
+            <div class="ac-card" style="background:#f8faff;box-shadow:none;border:1px solid #cce0ff">
+                <h3 data-i18n="h3_compare">Compare with another race of the same swimmer</h3>
+                <div class="ac-compare-row">
+                    <select id="ac-cmp-sel" style="padding:9px 13px;border:2px solid #e0e8f0;border-radius:8px;min-width:280px">
+                        <option value="" data-i18n="opt_compare">-- Choose a race --</option>
+                    </select>
+                    <button class="ac-btn ac-btn-outline" id="ac-btn-compare" data-i18n="btn_compare">Compare</button>
+                </div>
+            </div>
+            <div id="ac-cmp-results" class="ac-hidden" style="margin-top:18px">
+                <div class="ac-charts-grid">
+                    <div class="ac-chart-box"><h4>Vitesses comparées</h4><canvas id="chart-cmp-vel"></canvas></div>
+                    <div class="ac-chart-box"><h4>Splits comparés (s)</h4><canvas id="chart-cmp-spl"></canvas></div>
+                </div>
+                <div class="ac-table-wrap" style="margin-top:14px">
+                    <table class="ac-table">
+                        <thead><tr>
+                            <th data-i18n="th_dist">Distance</th><th data-i18n="th_c_s1">Split R1 (s)</th><th data-i18n="th_c_s2">Split R2 (s)</th>
+                            <th data-i18n="th_c_dt">Δ Time</th><th data-i18n="th_c_dv">Δ Speed</th><th data-i18n="th_c_adv">Advantage</th>
+                        </tr></thead>
+                        <tbody id="ac-cmp-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div style="text-align:right;margin-top:8px">
+        <button class="ac-btn ac-btn-danger" id="ac-btn-pdf" data-i18n="btn_pdf">Export PDF</button>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════
+     CONFIG JS
+══════════════════════════════════ -->
+<script>
+var AC = {
+    ajaxurl:'<?php echo admin_url('admin-ajax.php'); ?>',
+    nonce:'<?php echo wp_create_nonce('analyse_course_nonce'); ?>',
+    data:null, splits:null, strokes:null, charts:{}, lang:'en'
+};
+</script>
+<script>
+/* ─── DICTIONNAIRE BILINGUE EN / AR ─── */
+var i18n={
+en:{
+    sec_selection:'1. Race Selection',sec_entry:'2. Race Data',
+    label_swimmer:'Swimmer (name, first name or license)',placeholder_swimmer:'Search for a swimmer...',
+    label_race:'Race — all (heats, finals, relays)',opt_race:'-- Select a race --',btn_load:'Load Race',
+    legend_sql:'SQL Data (pre-filled)',legend_manual:'Manual Entry',legend_empty:'Empty (to complete)',
+    th_dist:'Distance',th_cumtime:'Cumulative Time',th_strokes:'Stroke Count',th_source:'Source',
+    btn_analyse:'Analyse',btn_clear:'Clear manual entry',
+    tab_splits:'Splits & Speed',tab_pacing:'Pacing & Analysis',tab_charts:'Charts',tab_strokes:'Stroke Analysis',tab_compare:'Comparison',
+    th_s_cum:'Cumulative Time',th_s_split:'Real Split',th_s_vel:'Speed (m/s)',th_s_velmin:'Speed (m/min)',
+    th_s_ecart:'Gap vs L1',th_s_perte:'Cumul. Loss',th_s_trend:'Trend',
+    h3_compare:'Compare with another race of the same swimmer',opt_compare:'-- Choose a race --',btn_compare:'Compare',
+    th_c_s1:'Split R1 (s)',th_c_s2:'Split R2 (s)',th_c_dt:'Δ Time',th_c_dv:'Δ Speed',th_c_adv:'Advantage',
+    chart_vel_h:'Speed per length (m/s)',chart_spl_h:'Real splits (seconds)',chart_loss_h:'Performance loss (%)',
+    chart_fat_h:'Fatigue curve (normalized speed %)',chart_vs_h:'Speed vs Stroke Count',chart_sl_h:'Stroke Length per length (m)',
+    chart_cmp_vel:'Speed comparison',chart_cmp_spl:'Split comparison (s)',btn_pdf:'Export PDF',
+    loading:'Loading...',no_races:'No races found',
+    lbl_pool:'Pool',lbl_lengths:'Lengths',lbl_competition:'Competition',
+    prefilled_msg:'{n} / {total} times pre-filled from database.',fill_missing:' Complete the {m} missing field(s).',
+    kpi_final:'Final Time',kpi_vmax:'Max Speed',kpi_vmoy:'Avg Speed',kpi_vmin:'Min Speed',kpi_loss:'Speed Loss',kpi_lengths:'Lengths',
+    trend_start:'Start',trend_good:'+ Good',trend_stable:'~ Stable',trend_decline:'- Decline',
+    pacing_h1:'Avg 1st Half',pacing_h2:'Avg 2nd Half',pacing_ratio:'Ratio 1st/2nd',
+    pacing_reg:'Regularity',pacing_drop:'Max Drop',pacing_cv:'Variability (CV)',lbl_profile:'Profile',
+    prof_sprinter:'Sprinter / Positive Split',prof_sprinter_desc:'Explosive start with progressive decline',
+    prof_negative:'Negative Split / Strong Finish',prof_negative_desc:'2nd half acceleration — elite strategy',
+    prof_elite:'Elite Regularity',prof_elite_desc:'Constant pacing, excellent control',
+    prof_fatigue:'Early Fatigue / Collapse',prof_fatigue_desc:'Severe decline at end of race',
+    prof_balanced:'Balanced Pacing',prof_balanced_desc:'Good overall management',
+    obs_positive:'Positive split: 1st half is {p}% faster than 2nd — start too fast.',
+    obs_negative:'Negative split: acceleration in 2nd half — elite strategy.',
+    obs_fatigue:'Fatigue alert: speed drop of {p}% detected.',
+    obs_regular:'Excellent regularity: minimal speed variation between lengths.',
+    obs_explosive:'The starting length is the fastest — explosive profile.',
+    obs_finish:'The last length is the fastest — excellent finish.',
+    obs_balanced:'Balanced overall pacing — no major anomaly detected.',
+    lbl_licence:'License',lbl_nation:'Nation',lbl_club:'Club',lbl_born:'Born',lbl_final_time:'Final Time',lbl_fina:'FINA Points',
+    str_rate:'Stroke Rate avg.',str_len:'Stroke Length avg.',str_swolf:'SWOLF avg.',str_eff:'Eff. Index avg.',
+    str_sl_d:'Δ SL (L1→Ln)',str_sr_d:'Δ SR (L1→Ln)',
+    str_reference:'Reference',str_efficace:'Efficient',str_stable:'~Stable',str_degrade:'Degraded',
+    str_th_len:'Length',str_th_split:'Split (s)',str_th_att:'Strokes',str_th_rate:'Rate (c/min)',
+    str_th_slength:'Stroke Len. (m)',str_th_swolf:'SWOLF',str_th_eff:'Eff. Index',str_th_stat:'Status',
+    str_obs_glisse:'Loss of glide: stroke length reduced by {p}% — technical fatigue.',
+    str_obs_freq:'Increased stroke count: +{p}% — compensating with arm frequency.',
+    str_obs_effondrement:'Technical collapse: degradation is significant.',
+    str_obs_stable:'Stable technique: stroke length and rate maintained throughout.',
+    no_strokes_msg:'No stroke count entered. Fill in the Stroke Count column in the entry grid, then click Analyse.',
+    badge_sql:'DB ✓',badge_manual:'Manual',no_dist_error:'Distance or pool size not detected.',
+    err_no_race:'Please select a race.',err_load:'Unable to load this race.',err_compare:'Select a race to compare.',
+    err_missing:'{n} missing time(s). These lengths will be ignored. Continue?',err_no_times:'No times entered.',
+    chart_vel_lbl:'Speed m/s',chart_spl_lbl:'Split (s)',chart_loss_lbl:'Loss %',
+    chart_fat_lbl:'Normalized speed %',chart_strokes_lbl:'Strokes',chart_slen_lbl:'Stroke Length (m)',
+    th_phase:'Phase',
+    phase_start:'START',phase_clean:'CLEAN',phase_finish:'FINISH',
+    start_section_h:'Start Phase Analysis',
+    start_spd:'Start Speed',start_adv_vs_clean:'Advantage vs Race Avg',
+    start_note:'⚠ This length includes dive, glide & underwater — excluded from race analysis.',
+    clean_section_h:'Race Analysis — Clean Swim',
+    clean_note:'L1 (START) excluded from all calculations.',
+    finish_note:'Last length (FINISH) — possible sprint or technique change.',
+    manual_mode_note:'⚠ No data found in database for this race. Enter all cumulative times and stroke counts manually.'
+},
+ar:{
+    sec_selection:'١. اختيار السباق',sec_entry:'٢. بيانات السباق',
+    label_swimmer:'السباح (الاسم أو رقم الرخصة)',placeholder_swimmer:'ابحث عن سباح...',
+    label_race:'السباق — الكل (سلاسل، نهائيات، تتابع)',opt_race:'-- اختر سباقاً --',btn_load:'تحميل السباق',
+    legend_sql:'بيانات قاعدة البيانات (مُدخلة مسبقاً)',legend_manual:'إدخال يدوي',legend_empty:'فارغ (يجب إكماله)',
+    th_dist:'المسافة',th_cumtime:'الوقت التراكمي',th_strokes:'عدد الضربات',th_source:'المصدر',
+    btn_analyse:'تحليل',btn_clear:'مسح الإدخال اليدوي',
+    tab_splits:'السبليتات والسرعة',tab_pacing:'توزيع الجهد والتحليل',tab_charts:'الرسوم البيانية',tab_strokes:'تحليل الضربات',tab_compare:'المقارنة',
+    th_s_cum:'الوقت التراكمي',th_s_split:'السبليت الفعلي',th_s_vel:'السرعة (م/ث)',th_s_velmin:'السرعة (م/د)',
+    th_s_ecart:'الفارق عن ط١',th_s_perte:'الخسارة التراكمية',th_s_trend:'الاتجاه',
+    h3_compare:'مقارنة مع سباق آخر لنفس السباح',opt_compare:'-- اختر سباقاً --',btn_compare:'مقارنة',
+    th_c_s1:'سبليت ج١ (ث)',th_c_s2:'سبليت ج٢ (ث)',th_c_dt:'Δ الوقت',th_c_dv:'Δ السرعة',th_c_adv:'الأفضلية',
+    chart_vel_h:'السرعة لكل طول (م/ث)',chart_spl_h:'السبليتات الفعلية (ثانية)',chart_loss_h:'فقدان الأداء (%)',
+    chart_fat_h:'منحنى الإرهاق (السرعة المعيارية %)',chart_vs_h:'السرعة مقابل عدد الضربات',chart_sl_h:'طول الضربة لكل طول (م)',
+    chart_cmp_vel:'مقارنة السرعة',chart_cmp_spl:'مقارنة السبليتات (ث)',btn_pdf:'تصدير PDF',
+    loading:'جارٍ التحميل...',no_races:'لا توجد سباقات',
+    lbl_pool:'حوض',lbl_lengths:'أطوال',lbl_competition:'المسابقة',
+    prefilled_msg:'{n} / {total} وقت مُدخل من قاعدة البيانات.',fill_missing:' يجب إكمال {m} خانة مفقودة.',
+    kpi_final:'الوقت النهائي',kpi_vmax:'أقصى سرعة',kpi_vmoy:'متوسط السرعة',kpi_vmin:'أدنى سرعة',kpi_loss:'فقدان السرعة',kpi_lengths:'الأطوال',
+    trend_start:'الانطلاق',trend_good:'+ جيد',trend_stable:'~ ثابت',trend_decline:'- تراجع',
+    pacing_h1:'متوسط النصف الأول',pacing_h2:'متوسط النصف الثاني',pacing_ratio:'نسبة الأول/الثاني',
+    pacing_reg:'الانتظام',pacing_drop:'أقصى انخفاض',pacing_cv:'التباين (CV)',lbl_profile:'النمط',
+    prof_sprinter:'سبرنتر / سبليت إيجابي',prof_sprinter_desc:'انطلاق متفجر مع تراجع تدريجي',
+    prof_negative:'سبليت سلبي / إنهاء قوي',prof_negative_desc:'تسارع في النصف الثاني — استراتيجية النخبة',
+    prof_elite:'انتظام نخبوي',prof_elite_desc:'توزيع جهد ثابت، تحكم ممتاز',
+    prof_fatigue:'إرهاق مبكر / انهيار',prof_fatigue_desc:'انخفاض حاد في نهاية السباق',
+    prof_balanced:'توزيع جهد متوازن',prof_balanced_desc:'إدارة عامة جيدة',
+    obs_positive:'سبليت إيجابي: النصف الأول أسرع بـ {p}% — بداية سريعة جداً.',
+    obs_negative:'سبليت سلبي: تسارع في النصف الثاني — استراتيجية النخبة.',
+    obs_fatigue:'تحذير إرهاق: انخفاض السرعة بنسبة {p}% تم رصده.',
+    obs_regular:'انتظام ممتاز: تباين ضئيل في السرعة بين الأطوال.',
+    obs_explosive:'طول الانطلاق هو الأسرع — نمط انفجاري.',
+    obs_finish:'الطول الأخير هو الأسرع — إنهاء ممتاز.',
+    obs_balanced:'توزيع جهد متوازن — لا انحرافات كبيرة.',
+    lbl_licence:'الرخصة',lbl_nation:'الجنسية',lbl_club:'النادي',lbl_born:'الميلاد',lbl_final_time:'الوقت النهائي',lbl_fina:'نقاط فينا',
+    str_rate:'متوسط تردد الضربة',str_len:'متوسط طول الضربة',str_swolf:'متوسط SWOLF',str_eff:'متوسط معامل الكفاءة',
+    str_sl_d:'Δ طول الضربة (ط١→طن)',str_sr_d:'Δ تردد الضربة (ط١→طن)',
+    str_reference:'مرجع',str_efficace:'فعّال',str_stable:'~ثابت',str_degrade:'متدهور',
+    str_th_len:'الطول',str_th_split:'السبليت (ث)',str_th_att:'الضربات',str_th_rate:'التردد (ض/د)',
+    str_th_slength:'طول الضربة (م)',str_th_swolf:'SWOLF',str_th_eff:'معامل الكفاءة',str_th_stat:'الحالة',
+    str_obs_glisse:'فقدان الانزلاق: طول الضربة انخفض بـ {p}% — إرهاق تقني.',
+    str_obs_freq:'زيادة الضربات: +{p}% — تعويض بتردد الأذرع.',
+    str_obs_effondrement:'انهيار تقني: التدهور واضح ومعتبر.',
+    str_obs_stable:'تقنية ثابتة: طول الضربة وترددها محافظ عليهما طوال السباق.',
+    no_strokes_msg:'لم يتم إدخال عدد الضربات. يرجى ملء عمود عدد الضربات ثم الضغط على تحليل.',
+    badge_sql:'قاعدة البيانات ✓',badge_manual:'يدوي',no_dist_error:'لم يتم اكتشاف المسافة أو طول الحوض.',
+    err_no_race:'الرجاء اختيار سباق.',err_load:'تعذّر تحميل هذا السباق.',err_compare:'اختر سباقاً للمقارنة.',
+    err_missing:'{n} وقت مفقود. سيتم تجاهل هذه الأطوال. المتابعة؟',err_no_times:'لم يتم إدخال أي وقت.',
+    chart_vel_lbl:'سرعة م/ث',chart_spl_lbl:'سبليت (ث)',chart_loss_lbl:'خسارة %',
+    chart_fat_lbl:'سرعة معيارية %',chart_strokes_lbl:'الضربات',chart_slen_lbl:'طول الضربة (م)',
+    th_phase:'المرحلة',
+    phase_start:'انطلاق',phase_clean:'سباحة',phase_finish:'إنهاء',
+    start_section_h:'تحليل مرحلة الانطلاق',
+    start_spd:'سرعة الانطلاق',start_adv_vs_clean:'الأفضلية مقابل متوسط السباق',
+    start_note:'⚠ هذا الطول يشمل الغطسة والانزلاق والسباحة تحت الماء — مستبعد من تحليل السباق.',
+    clean_section_h:'تحليل السباق — السباحة النقية',
+    clean_note:'الطول الأول (انطلاق) مستبعد من جميع الحسابات.',
+    finish_note:'الطول الأخير (إنهاء) — احتمال سباحة نهائية أو تغيير تقني.',
+    manual_mode_note:'⚠ لم يتم العثور على بيانات هذا السباق في قاعدة البيانات. يرجى إدخال جميع الأوقات التراكمية وعدد الضربات يدوياً.'
+}};
+function t(key,vars){
+    var s=(i18n[AC.lang]&&i18n[AC.lang][key]!==undefined)?i18n[AC.lang][key]:(i18n.en[key]||key);
+    if(vars)Object.keys(vars).forEach(function(k){s=s.replace('{'+k+'}',vars[k]);});
+    return s;
+}
+</script>
+
+<!-- ══════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════ -->
+<script>
+(function(){
+'use strict';
+
+/* ─── HELPERS ─── */
+function timeToSec(t){
+    if(!t||t===''||t==='0')return null;
+    t=String(t).trim();
+    var p=t.split(':');
+    if(p.length===3)return parseInt(p[0])*3600+parseInt(p[1])*60+parseFloat(p[2]);
+    if(p.length===2)return parseInt(p[0])*60+parseFloat(p[1]);
+    return parseFloat(p[0])||null;
+}
+function secToMMSS(s){
+    if(!s||s<=0)return '0.00';
+    var m=Math.floor(s/60),sc=(s%60).toFixed(2);
+    return m>0?m+':'+(parseFloat(sc)<10?'0':'')+sc:sc;
+}
+function pct(a,b){return b===0?0:((a-b)/b*100);}
+function clamp(v,mn,mx){return Math.max(mn,Math.min(mx,v));}
+function avg(arr){return arr.length?arr.reduce(function(a,b){return a+b;},0)/arr.length:0;}
+function stddev(arr){var a=avg(arr);return Math.sqrt(arr.reduce(function(s,v){return s+(v-a)*(v-a);},0)/arr.length);}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function extractDist(name){var m=String(name||'').match(/(\d+)/);return m?parseInt(m[1]):0;}
+
+/* ─── FORMATEUR TEMPS (saisie libre → MM:SS.cc) ─── */
+function formatTimeInput(raw){
+    var s=raw.trim();
+    if(!s)return s;
+    /* Si contient des séparateurs (. ou :) */
+    var norm=s.replace(/:/g,'.');
+    if(norm.indexOf('.')!==-1){
+        var parts=norm.split('.');
+        if(parts.length>=3){
+            var mm=parseInt(parts[0])||0, ss=parseInt(parts[1])||0;
+            var cc=(parts[2]+'00').substring(0,2);
+            if(ss>59){mm+=Math.floor(ss/60);ss=ss%60;}
+            return(mm<10?'0':'')+mm+':'+(ss<10?'0':'')+ss+'.'+cc;
+        }
+        if(parts.length===2){
+            var ss=parseInt(parts[0])||0, cc=(parts[1]+'00').substring(0,2);
+            var mm=Math.floor(ss/60); ss=ss%60;
+            return(mm<10?'0':'')+mm+':'+(ss<10?'0':'')+ss+'.'+cc;
+        }
+    }
+    /* Chiffres bruts : les 2 derniers = cc, les 2 avant = ss, le reste = mm */
+    var d=s.replace(/\D/g,'');
+    if(!d)return s;
+    var cc=d.length>=2?d.slice(-2):d.padStart(2,'0');
+    var rest=d.length>=2?d.slice(0,-2):'';
+    var ssRaw=rest.length>=2?parseInt(rest.slice(-2)):(rest?parseInt(rest):0);
+    var mmRaw=rest.length>2?parseInt(rest.slice(0,-2)):0;
+    if(ssRaw>59){mmRaw+=Math.floor(ssRaw/60);ssRaw=ssRaw%60;}
+    return(mmRaw<10?'0':'')+mmRaw+':'+(ssRaw<10?'0':'')+ssRaw+'.'+cc;
+}
+
+/* ─── AUTOCOMPLETE NAGEUR ─── */
+var searchTimer;
+document.getElementById('ac-search-swimmer').addEventListener('input',function(){
+    clearTimeout(searchTimer);
+    var q=this.value.trim();
+    if(q.length<2){document.getElementById('ac-swimmer-sug').innerHTML='';return;}
+    searchTimer=setTimeout(function(){fetchSwimmers(q);},300);
+});
+
+function fetchSwimmers(q){
+    ajaxPost('ac_search_swimmers',{q:q},function(r){
+        var box=document.getElementById('ac-swimmer-sug');
+        if(!r||!r.length){box.innerHTML='';return;}
+        var html='<div style="position:absolute;z-index:999;width:100%;background:#fff;border:2px solid #cce0ff;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.1);max-height:220px;overflow-y:auto;margin-top:3px">';
+        r.forEach(function(sw){
+            var displayName=(AC.lang==='ar'&&sw.NomCompletAR)?sw.NomCompletAR:sw.NomComplet;
+            html+='<div class="ac-sug-item" style="padding:9px 13px;cursor:pointer;border-bottom:1px solid #f0f4f8;font-size:.88rem" data-license="'+esc(sw.LICENSE)+'" data-name="'+esc(displayName)+'" data-name-fr="'+esc(sw.NomComplet)+'" data-name-ar="'+esc(sw.NomCompletAR||sw.NomComplet)+'">'+
+                  '<strong>'+displayName+'</strong> <span style="color:#6a8aa8;font-size:.78rem">'+sw.NATION+' | '+sw.CLUB_NAME+'</span></div>';
+        });
+        html+='</div>';
+        box.innerHTML=html;
+        box.querySelectorAll('.ac-sug-item').forEach(function(el){
+            el.addEventListener('click',function(){
+                document.getElementById('ac-search-swimmer').value=this.dataset.name;
+                document.getElementById('ac-sel-license').value=this.dataset.license;
+                box.innerHTML='';
+                loadRaces(this.dataset.license);
+            });
+            el.addEventListener('mouseenter',function(){this.style.background='#f0f7ff';});
+            el.addEventListener('mouseleave',function(){this.style.background='';});
+        });
+    });
+}
+
+/* ─── FORMAT ROUND : chiffre → Final/Series, mot → tel quel ─── */
+function formatRound(raw){
+    if(!raw) return '';
+    var r=String(raw).trim();
+    if(/^\d+$/.test(r)) return parseInt(r)===9 ? 'Final' : 'Series';
+    return r; // already a word like "Final", "Heats"
+}
+
+/* ─── STATUT SPLITS : complet / partiel / aucun ─── */
+function splitStatus(splitCount, dist, bassin){
+    var expected = dist>0&&bassin>0 ? Math.round(dist/bassin) : 0;
+    var actual   = parseInt(splitCount)||0;
+    if(expected===0)          return {icon:'○', title:'Distance/bassin inconnu'};
+    if(actual===0)            return {icon:'✗', title:'Aucun split enregistré'};
+    if(actual>=expected)      return {icon:'✓', title:'Splits complets ('+actual+'/'+expected+')'};
+    return                           {icon:'~', title:'Splits partiels ('+actual+'/'+expected+')'};
+}
+
+/* ─── CHARGER COURSES — TOUTES, SANS FILTRE ─── */
+function loadRaces(license){
+    var sel=document.getElementById('ac-race-sel');
+    var cmp=document.getElementById('ac-cmp-sel');
+    sel.disabled=true;
+    sel.innerHTML='<option>'+t('loading')+'</option>';
+    ajaxPost('ac_get_races',{license:license},function(r){
+        sel.innerHTML='<option value="">'+t('opt_race')+'</option>';
+        cmp.innerHTML='<option value="">'+t('opt_compare')+'</option>';
+        if(!r||!r.length){sel.innerHTML='<option>'+t('no_races')+'</option>';return;}
+        r.forEach(function(race){
+            var roundLabel = formatRound(race.Round);
+            var roundTxt   = roundLabel ? ' ['+roundLabel+']' : '';
+            var dist       = extractDist(race.SWIMSTYLE_NAME);
+            var bassin     = parseInt(race.bassin)||50;
+            var st         = splitStatus(race.split_count, dist, bassin);
+            // ✓ complet | ~ partiel | ✗ aucun — visible même sans couleur CSS sur <option>
+            var prefix     = st.icon+' ';
+            var txt = prefix+race.DateCompetition+' | '+race.SWIMSTYLE_NAME+roundTxt
+                    +' | '+race.NomCompetition+' | '+race.LieuCompetition
+                    +' ('+st.title+')';
+            var attrs=' data-date="'+esc(race.DateCompetition)+'"'
+                     +' data-lieu="'+esc(race.LieuCompetition)+'"'
+                     +' data-comp="'+esc(race.NomCompetition)+'"'
+                     +' data-round="'+esc(race.Round||'')+'"'
+                     +' data-bassin="'+esc(race.bassin||'50')+'"'
+                     +' data-style="'+esc(race.SWIMSTYLE_NAME)+'"'
+                     +' data-splitcount="'+esc(race.split_count||'0')+'"';
+            sel.innerHTML+='<option value="'+race.SWIMRESULTID+'"'+attrs+'>'+txt+'</option>';
+            cmp.innerHTML+='<option value="'+race.SWIMRESULTID+'"'+attrs+'>'+txt+'</option>';
+        });
+        sel.disabled=false;
+    });
+}
+
+/* ─── CHARGER LA COURSE → GRILLE DE SAISIE ─── */
+document.getElementById('ac-btn-load').addEventListener('click',function(){
+    var sel=document.getElementById('ac-race-sel');
+    var rid=sel.value;
+    if(!rid){alert(t('err_no_race'));return;}
+    var opt=sel.options[sel.selectedIndex];
+    var params={
+        swimresultid:rid,
+        date_competition:opt.dataset.date||'',
+        lieu_competition:opt.dataset.lieu||'',
+        nom_competition:opt.dataset.comp||'',
+        round:opt.dataset.round||''
+    };
+    showLoading();
+    ajaxPost('ac_get_race_data',params,function(r){
+        hideLoading();
+        if(!r||!r.result){
+            /* ── Fallback mode manuel : aucune donnée en base ── */
+            var swimmerName=document.getElementById('ac-search-swimmer').value||'—';
+            var synth={
+                NomComplet:swimmerName, NomCompletAR:swimmerName,
+                LICENSE:'—', NATION:'—', CLUB_NAME:'—', BIRTHDATE:'—',
+                SWIMSTYLE_NAME:opt.dataset.style||'',
+                Round:opt.dataset.round||'',
+                DateCompetition:opt.dataset.date||'',
+                LieuCompetition:opt.dataset.lieu||'',
+                NomCompetition:opt.dataset.comp||'',
+                TEMPS:'—', POINT_FINA_FINAL:'—',
+                bassin:opt.dataset.bassin||'50'
+            };
+            AC.data={result:synth,splits:[]};
+            buildEntryGrid(synth,[],opt.dataset.bassin,opt.dataset.style);
+            var bn=document.getElementById('ac-info-banner');
+            bn.innerHTML+='<div style="margin-top:8px;padding:8px 12px;background:#fef3c7;border-radius:6px;color:#92400e;font-size:.82rem">'+t('manual_mode_note')+'</div>';
+            document.getElementById('ac-entry-wrap').classList.remove('ac-hidden');
+            document.getElementById('ac-results-wrap').classList.add('ac-hidden');
+            document.getElementById('ac-entry-wrap').scrollIntoView({behavior:'smooth'});
+            return;
+        }
+        AC.data=r;
+        buildEntryGrid(r.result, r.splits||[], opt.dataset.bassin, opt.dataset.style);
+        document.getElementById('ac-entry-wrap').classList.remove('ac-hidden');
+        document.getElementById('ac-results-wrap').classList.add('ac-hidden');
+        document.getElementById('ac-entry-wrap').scrollIntoView({behavior:'smooth'});
+    });
+});
+
+/* ─── CONSTRUIRE LA GRILLE DE SAISIE ─── */
+function buildEntryGrid(result, sqlSplits, bassinOverride, styleOverride){
+    var style  = styleOverride || result.SWIMSTYLE_NAME || '';
+    var dist   = extractDist(style);
+    var bassin = parseInt(bassinOverride||result.bassin||50)||50;
+    var nLen   = dist>0&&bassin>0 ? Math.round(dist/bassin) : 0;
+
+    document.getElementById('ac-entry-title').textContent = '— '+style;
+    var dispName=(AC.lang==='ar'&&result.NomCompletAR)?result.NomCompletAR:result.NomComplet;
+    document.getElementById('ac-info-banner').innerHTML =
+        '<strong>'+dispName+'</strong> | '+style+
+        ' | '+t('lbl_pool')+'&nbsp;: <strong>'+bassin+'m</strong>'+
+        ' | '+t('lbl_lengths')+'&nbsp;: <strong>'+nLen+'</strong>'+
+        ' | '+t('lbl_competition')+'&nbsp;: '+result.NomCompetition+' — '+result.DateCompetition;
+
+    // Map SQL splits by distance
+    var sqlMap={};
+    (sqlSplits||[]).forEach(function(s){sqlMap[parseInt(s.DISTANCE)]=s.SWIMTIME;});
+    var sqlCount=Object.keys(sqlMap).length;
+
+    var tbody=document.getElementById('ac-entry-tbody');
+    tbody.innerHTML='';
+
+    if(nLen===0){
+        tbody.innerHTML='<tr><td colspan="4" style="color:#dc2626;padding:16px">'+t('no_dist_error')+'</td></tr>';
+        document.getElementById('ac-entry-status').textContent='';
+        return;
+    }
+
+    for(var i=1;i<=nLen;i++){
+        var d=i*bassin;
+        var sqlVal=sqlMap[d]||'';
+        var srcBadge=sqlVal
+            ?'<span class="badge badge-green">'+t('badge_sql')+'</span>'
+            :'<span class="badge badge-gray">'+t('badge_manual')+'</span>';
+        var inputCls='ac-time-inp'+(sqlVal?' from-sql':'');
+        tbody.innerHTML+='<tr>'+
+            '<td><strong>'+d+'m</strong></td>'+
+            '<td><input type="text" class="'+inputCls+'" data-dist="'+d+'" '+
+                'value="'+esc(sqlVal)+'" placeholder="ex: 1:23.45" autocomplete="off"></td>'+
+            '<td><input type="number" class="ac-stroke-inp" data-dist="'+d+'" '+
+                'min="1" max="80" placeholder="ex: 32" style="width:90px"></td>'+
+            '<td>'+srcBadge+'</td>'+
+            '</tr>';
+    }
+
+    document.getElementById('ac-entry-status').textContent =
+        t('prefilled_msg',{n:sqlCount,total:nLen})+
+        (sqlCount<nLen?t('fill_missing',{m:nLen-sqlCount}):'');
+
+    // Update source badge when user types manually
+    tbody.querySelectorAll('.ac-time-inp').forEach(function(inp){
+        inp.addEventListener('input',function(){
+            var wasSql=this.classList.contains('from-sql');
+            if(!wasSql){
+                this.classList.add('manual');
+                var row=this.closest('tr');
+                if(row) row.cells[3].innerHTML='<span class="badge badge-orange">'+t('badge_manual')+'</span>';
+            }
+        });
+        inp.addEventListener('blur',function(){
+            var fmt=formatTimeInput(this.value);
+            if(fmt!==this.value) this.value=fmt;
+        });
+        inp.addEventListener('keydown',function(e){
+            if(e.key==='Enter'){this.blur();}
+        });
+    });
+}
+
+/* ─── EFFACER SAISIE MANUELLE ─── */
+document.getElementById('ac-btn-clear').addEventListener('click',function(){
+    document.querySelectorAll('.ac-time-inp:not(.from-sql)').forEach(function(inp){
+        inp.value='';
+        inp.classList.remove('manual');
+        var row=inp.closest('tr');
+        if(row) row.cells[3].innerHTML='<span class="badge badge-gray">'+t('badge_manual')+'</span>';
+    });
+    document.querySelectorAll('.ac-stroke-inp').forEach(function(inp){inp.value='';});
+});
+
+/* ─── ANALYSER ─── */
+document.getElementById('ac-btn-analyse').addEventListener('click',function(){
+    var timeInps=document.querySelectorAll('.ac-time-inp');
+    var strInps=document.querySelectorAll('.ac-stroke-inp');
+    if(!timeInps.length){alert(t('err_no_times'));return;}
+
+    var rows=[], missing=0;
+    timeInps.forEach(function(inp,i){
+        var tv=inp.value.trim();
+        var s=strInps[i]?parseInt(strInps[i].value)||0:0;
+        if(!tv) missing++;
+        rows.push({DISTANCE:inp.dataset.dist, SWIMTIME:tv, strokes:s});
+    });
+
+    if(missing>0){
+        if(!confirm(t('err_missing',{n:missing})))return;
+        rows=rows.filter(function(r){return r.SWIMTIME!=='';});
+    }
+    if(!rows.length){alert(t('err_no_times'));return;}
+
+    var splits=computeSplits(rows);
+    var strokeArr=rows.map(function(r){return r.strokes;});
+    AC.splits=splits; AC.strokes=strokeArr;
+
+    renderAll(AC.data.result, splits, strokeArr);
+    document.getElementById('ac-results-wrap').classList.remove('ac-hidden');
+    document.getElementById('ac-results-wrap').scrollIntoView({behavior:'smooth'});
+});
+
+/* ─── COMPUTE REAL SPLITS FROM CUMULATIVE ─── */
+function computeSplits(rows){
+    var sorted=rows.slice().sort(function(a,b){return parseInt(a.DISTANCE)-parseInt(b.DISTANCE);});
+    var result=[], prevSec=0, prevDist=0;
+    sorted.forEach(function(row){
+        var dist=parseInt(row.DISTANCE);
+        var cumSec=timeToSec(row.SWIMTIME);
+        if(cumSec===null) return;
+        var splitSec=cumSec-prevSec;
+        var legDist=dist-prevDist;
+        var vel=legDist>0&&splitSec>0?legDist/splitSec:0;
+        result.push({distance:dist,legDist:legDist,cumTime:row.SWIMTIME,cumSec:cumSec,splitSec:splitSec,vel:vel,velMin:vel*60});
+        prevSec=cumSec; prevDist=dist;
+    });
+    var v0=result[0]?result[0].vel:1;
+    result.forEach(function(s,i){
+        s.ecart=v0>0?pct(s.vel,v0):0;
+        s.perteCum=i===0?0:pct(s.vel,result[0].vel);
+    });
+    return result;
+}
+
+/* ─── RENDER ALL ─── */
+function renderAll(res, splits, strokes){
+    renderProfile(res, splits, strokes);
+    renderSplitsTable(splits);
+    renderKpiSplits(splits);
+    renderPacing(splits, res);
+    renderCharts(splits, strokes);
+    renderStrokesTab(splits, strokes);
+}
+
+/* ─── PROFILE ─── */
+function renderProfile(res, splits, strokes){
+    var finalTime=res.TEMPS;
+    if(splits&&splits.length) finalTime=splits[splits.length-1].cumTime;
+    var dispN=(AC.lang==='ar'&&res.NomCompletAR)?res.NomCompletAR:res.NomComplet;
+    var html='<div><div class="pname">'+dispN+'</div>'+
+        '<div class="pmeta">'+t('lbl_licence')+': '+res.LICENSE+' | '+t('lbl_nation')+': '+res.NATION+' | '+t('lbl_club')+': '+res.CLUB_NAME+' | '+t('lbl_born')+': '+res.BIRTHDATE+'</div>'+
+        '<div class="pmeta">'+res.SWIMSTYLE_NAME+(res.Round?' ['+res.Round+']':'')+' | '+res.DateCompetition+' | '+res.LieuCompetition+'</div>'+
+        '<div class="pmeta">'+t('lbl_final_time')+': <strong>'+finalTime+'</strong> | '+t('lbl_fina')+': '+res.POINT_FINA_FINAL+'</div></div>';
+    document.getElementById('ac-profile').innerHTML=html;
+}
+
+/* ─── PHASE HELPER ─── */
+function getPhase(i, total){
+    if(i===0) return 'start';
+    if(i===total-1 && total>1) return 'finish';
+    return 'clean';
+}
+function phaseBadge(phase){
+    if(phase==='start')  return '<span class="badge badge-amber">'+t('phase_start')+'</span>';
+    if(phase==='finish') return '<span class="badge badge-purple">'+t('phase_finish')+'</span>';
+    return '<span class="badge badge-green">'+t('phase_clean')+'</span>';
+}
+
+/* ─── SPLITS TABLE ─── */
+function renderSplitsTable(splits){
+    var tbody=document.getElementById('ac-splits-tbody');
+    tbody.innerHTML='';
+    var n=splits.length;
+    splits.forEach(function(s,i){
+        var phase=getPhase(i,n);
+        var trendBadge;
+        if(phase==='start') trendBadge='<span class="badge badge-blue">'+t('trend_start')+'</span>';
+        else if(s.ecart>=-2) trendBadge='<span class="badge badge-green">'+t('trend_good')+'</span>';
+        else if(s.ecart>=-8) trendBadge='<span class="badge badge-orange">'+t('trend_stable')+'</span>';
+        else trendBadge='<span class="badge badge-red">'+t('trend_decline')+'</span>';
+        var rowStyle=phase==='start'?'background:#fffbeb':phase==='finish'?'background:#faf5ff':'';
+        tbody.innerHTML+='<tr style="'+rowStyle+'">'+
+            '<td>'+phaseBadge(phase)+'</td>'+
+            '<td>'+s.distance+'m</td>'+
+            '<td>'+s.cumTime+'</td>'+
+            '<td><strong>'+s.splitSec.toFixed(2)+'s</strong></td>'+
+            '<td>'+s.vel.toFixed(3)+'</td>'+
+            '<td>'+s.velMin.toFixed(2)+'</td>'+
+            '<td>'+(s.ecart>=0?'+':'')+s.ecart.toFixed(1)+'%</td>'+
+            '<td>'+(s.perteCum>=0?'+':'')+s.perteCum.toFixed(1)+'%</td>'+
+            '<td>'+trendBadge+'</td>'+
+            '</tr>';
+    });
+}
+
+/* ─── KPI SPLITS — basés sur CLEAN+FINISH (L1 exclu) ─── */
+function renderKpiSplits(splits){
+    if(!splits.length)return;
+    var totalSec=splits[splits.length-1].cumSec;
+    var cleanSplits=splits.length>1?splits.slice(1):splits;
+    var vels=cleanSplits.map(function(s){return s.vel;});
+    var vMax=Math.max.apply(null,vels), vMin=Math.min.apply(null,vels);
+    var vAvg=avg(vels), perte=cleanSplits.length>1?Math.abs(pct(vMin,vMax)):0;
+    document.getElementById('ac-kpi-splits').innerHTML=
+        kpi(secToMMSS(totalSec),t('kpi_final'),'blue')+
+        kpi(vMax.toFixed(3)+' m/s',t('kpi_vmax'),'green')+
+        kpi(vAvg.toFixed(3)+' m/s',t('kpi_vmoy'),'blue')+
+        kpi(vMin.toFixed(3)+' m/s',t('kpi_vmin'),'orange')+
+        kpi(perte.toFixed(1)+'%',t('kpi_loss'),'red')+
+        kpi(splits.length,t('kpi_lengths'),'blue');
+}
+function kpi(val,lbl,cls){return '<div class="ac-kpi'+(cls?' '+cls:'')+'"><div class="val">'+val+'</div><div class="lbl">'+lbl+'</div></div>';}
+
+/* ─── LEGENDES EXPLICATIVES (arabe uniquement) ─── */
+function pacingLegend(){
+    var ar=AC.lang==='ar';
+    var title=ar?'دليل قراءة المؤشرات':'Indicator Reading Guide';
+    var col1=ar?'المؤشر':'Indicator';
+    var col2=ar?'ما يعنيه للمدرب':'What it means for the coach';
+    var dir=ar?'rtl':'ltr';
+    var rows=ar?[
+        ['متوسط النصف الأول','متوسط سرعة السباح (م/ث) في الأطوال الأولى. كلما كان أعلى من النصف الثاني، دلّ على انطلاق سريع جداً واستهلاك مبكر للطاقة.'],
+        ['متوسط النصف الثاني','متوسط السرعة في الأطوال الأخيرة. إذا تجاوز النصف الأول فهذا سبليت سلبي — الاستراتيجية المثلى عند سباحي النخبة.'],
+        ['نسبة الأول/الثاني','النصف الأول ÷ النصف الثاني. 1.00 = توازن تام · أكثر من 1.10 = بداية سريعة جداً · أقل من 0.97 = تسارع في النهاية (جيد).'],
+        ['الانتظام','نسبة مئوية تعكس مدى ثبات السرعة بين الأطوال. أكثر من 90% = ممتاز · 80–90% = جيد · أقل من 80% = أداء غير منتظم.'],
+        ['أقصى انخفاض','أكبر هبوط في السرعة بين طولين متتاليين. أقل من 8% = مقبول · أكثر من 15% = إرهاق واضح يستوجب العمل على التحمل.']
+    ]:[
+        ['Avg 1st Half','Average swimmer speed (m/s) over the first lengths. The higher it is compared to the 2nd half, the faster the start — and the more energy spent early.'],
+        ['Avg 2nd Half','Average speed over the final lengths. If it exceeds the 1st half, this is a negative split — the optimal strategy at elite level.'],
+        ['Ratio 1st/2nd','1st half ÷ 2nd half. 1.00 = perfect balance · Above 1.10 = start too fast · Below 0.97 = strong finish (positive sign).'],
+        ['Regularity','Percentage reflecting how consistent the speed is between lengths. Above 90% = excellent · 80–90% = good · Below 80% = irregular effort.'],
+        ['Max Drop','Largest speed drop between any two consecutive lengths. Below 8% = acceptable · Above 15% = clear fatigue — endurance work needed.']
+    ];
+    var h='<div class="ac-explain-wrap"><h5 style="direction:'+dir+';text-align:'+(ar?'right':'left')+'">'+title+'</h5>'
+         +'<table class="ac-explain-tbl" style="direction:'+dir+';text-align:'+(ar?'right':'left')+'">'
+         +'<colgroup><col style="width:32%"><col></colgroup>'
+         +'<thead><tr><th>'+col1+'</th><th>'+col2+'</th></tr></thead><tbody>';
+    rows.forEach(function(r){h+='<tr><td class="eterm">'+r[0]+'</td><td>'+r[1]+'</td></tr>';});
+    h+='</tbody></table></div>';
+
+    /* ── Tableau des profils النمط ── */
+    var ptitle=ar?'أنواع النمط (النمط) — كيف يُحدَّد':'Pacing Profiles — How each is detected';
+    var pc1=ar?'النمط':'Profile';
+    var pc2=ar?'شرط الاكتشاف':'Detection condition';
+    var pc3=ar?'التفسير':'Meaning';
+    var profiles=ar?[
+        ['انتظام نخبوي',    'CV < 4%',           'سرعة شبه ثابتة طوال السباق — تحكم ممتاز في الجهد'],
+        ['سبرنتر / سبليت إيجابي', 'نسبة > 1.12', 'النصف الأول أسرع بـ 12%+ → بداية سريعة جداً'],
+        ['سبليت سلبي / إنهاء قوي','نسبة < 0.96','تسارع في النصف الثاني — استراتيجية النخبة'],
+        ['توزيع جهد متوازن','نسبة سليمة + CV > 4%','إدارة جيدة بدون انتظام مثالي'],
+        ['إرهاق مبكر / انهيار','انخفاض نهائي > 18%','انهيار حاد في نهاية السباق — يستوجب تدريب التحمل']
+    ]:[
+        ['Elite Regularity',      'CV < 4%',               'Near-constant speed throughout — excellent effort control'],
+        ['Sprinter / Positive Split','Ratio > 1.12',        '1st half 12%+ faster → start too fast'],
+        ['Negative Split / Strong Finish','Ratio < 0.96',   '2nd half acceleration — elite race strategy'],
+        ['Balanced Pacing',       'Valid ratio + CV > 4%',  'Good overall management without perfect regularity'],
+        ['Early Fatigue / Collapse','Final drop > 18%',     'Severe collapse at end — endurance training needed']
+    ];
+    h+='<div class="ac-explain-wrap" style="margin-top:10px"><h5 style="direction:'+dir+';text-align:'+(ar?'right':'left')+'">'+ptitle+'</h5>'
+      +'<table class="ac-explain-tbl" style="direction:'+dir+';text-align:'+(ar?'right':'left')+'">'
+      +'<colgroup><col style="width:28%"><col style="width:22%"><col></colgroup>'
+      +'<thead><tr><th>'+pc1+'</th><th>'+pc2+'</th><th>'+pc3+'</th></tr></thead><tbody>';
+    profiles.forEach(function(r){
+        h+='<tr><td class="eterm">'+r[0]+'</td><td style="font-family:monospace;color:#0066cc">'+r[1]+'</td><td>'+r[2]+'</td></tr>';
+    });
+    return h+'</tbody></table></div>';
+}
+function strokesLegend(){
+    var ar=AC.lang==='ar';
+    var title=ar?'دليل قراءة المؤشرات':'Indicator Reading Guide';
+    var col1=ar?'المؤشر':'Indicator';
+    var col2=ar?'ما يعنيه للمدرب':'What it means for the coach';
+    var dir=ar?'rtl':'ltr';
+    var rows=ar?[
+        ['متوسط تردد الضربة','عدد دورات الذراعين في الدقيقة. تردد مرتفع مصحوب بسرعة منخفضة = ضعف الانزلاق أو إرهاق تقني — يجب تحسين الجَرّة.'],
+        ['متوسط طول الضربة','المسافة المقطوعة بكل دورة ذراع (م). كلما طال الطول، كان السباح أكثر كفاءة وانزلاقاً في الماء.'],
+        ['متوسط SWOLF','وقت الطول (ث) + عدد الضربات. كلما انخفض كانت الكفاءة أعلى — يجمع السرعة والتقنية في رقم مرجعي واحد.'],
+        ['متوسط معامل الكفاءة','طول الضربة × السرعة. كلما ارتفع، كان توظيف كل ضربة في الإنجاز مسافةً أفضل. مفيد للمقارنة بين السباقات.'],
+        ['Δ طول الضربة (ط٢→طن)','نسبة تغير طول الضربة من ط٢ (أول طول نقي) إلى الأخير. ط١ (انطلاق) مستبعد. قيمة سالبة = فقدان الانزلاق = إرهاق تقني خلال السباق.'],
+        ['Δ تردد الضربة (ط٢→طن)','نسبة تغير التردد من ط٢ إلى الطول الأخير. ط١ (انطلاق) مستبعد. قيمة موجبة = السباح يُعوّض الإرهاق بزيادة الضربات بدلاً من الحفاظ على الانزلاق.']
+    ]:[
+        ['Avg Stroke Rate','Arm cycles per minute. A high rate combined with low speed signals poor glide or technical fatigue — stroke pull needs work.'],
+        ['Avg Stroke Length','Distance covered per arm cycle (m). The longer the stroke, the more efficient and streamlined the swimmer in the water.'],
+        ['Avg SWOLF','Length time (s) + stroke count. The lower, the better — it combines speed and technique into a single reference number.'],
+        ['Avg Efficiency Index','Stroke length × speed. The higher it is, the better each stroke translates into distance. Useful for comparing across races.'],
+        ['Δ Stroke Length (L2→Ln)','Change in stroke length from L2 (first clean length) to the last. L1 (START) is excluded. A negative value = loss of glide = technical fatigue during the race.'],
+        ['Δ Stroke Rate (L2→Ln)','Change in stroke rate from L2 to the last length. L1 (START) is excluded. A positive value = the swimmer compensates fatigue by increasing arm frequency instead of maintaining glide.']
+    ];
+    var h='<div class="ac-explain-wrap"><h5 style="direction:'+dir+';text-align:'+(ar?'right':'left')+'">'+title+'</h5>'
+         +'<table class="ac-explain-tbl" style="direction:'+dir+';text-align:'+(ar?'right':'left')+'">'
+         +'<colgroup><col style="width:32%"><col></colgroup>'
+         +'<thead><tr><th>'+col1+'</th><th>'+col2+'</th></tr></thead><tbody>';
+    rows.forEach(function(r){h+='<tr><td class="eterm">'+r[0]+'</td><td>'+r[1]+'</td></tr>';});
+    return h+'</tbody></table></div>';
+}
+
+/* ─── PACING ─── */
+function renderPacing(splits, res){
+    var el=document.getElementById('ac-pacing-content');
+    if(!splits.length){el.innerHTML='Pas de données.';return;}
+
+    /* ── Section START ── */
+    var s0=splits[0];
+    var cleanSplits=splits.length>1?splits.slice(1):splits;
+    var cleanAvg=avg(cleanSplits.map(function(s){return s.vel;}));
+    var startAdv=cleanAvg>0?((s0.vel-cleanAvg)/cleanAvg*100):0;
+    var html='<div style="border:2px solid #f59e0b;border-radius:12px;padding:16px;margin-bottom:18px;background:#fffbeb">'
+        +'<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">'
+        +'<span class="badge badge-amber" style="font-size:.9rem;padding:4px 14px">'+t('phase_start')+'</span>'
+        +'<span style="font-weight:700;color:#92400e;font-size:.95rem">'+t('start_section_h')+'</span></div>'
+        +'<div class="ac-kpi-grid">'
+        +kpi(s0.vel.toFixed(3)+' m/s',t('start_spd'),'orange')
+        +kpi((startAdv>=0?'+':'')+startAdv.toFixed(1)+'%',t('start_adv_vs_clean'),'orange')
+        +kpi(s0.splitSec.toFixed(2)+'s','Split '+t('phase_start'),'orange')
+        +'</div>'
+        +'<p style="font-size:.81rem;color:#92400e;margin:4px 0 0">'+t('start_note')+'</p>'
+        +'</div>';
+
+    /* ── Section CLEAN SWIM ── */
+    if(cleanSplits.length<1){el.innerHTML=html;return;}
+    var st=detectStyle(splits), an=analyzeRace(splits);
+    var col={sprinter:'#dc2626',endurance:'#16a34a',regular:'#0066cc',unstable:'#d97706'}[st.key]||'#0066cc';
+    html+='<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">'
+        +'<span class="badge badge-green" style="font-size:.9rem;padding:4px 14px">'+t('phase_clean')+'</span>'
+        +'<span style="font-weight:700;color:#1a2e4a;font-size:.95rem">'+t('clean_section_h')+'</span>'
+        +'<span style="font-size:.78rem;color:#6a8aa8;margin-left:6px">— '+t('clean_note')+'</span>'
+        +'</div>';
+    html+='<div class="ac-kpi-grid">'+
+        kpi(st.label,t('lbl_profile'),'blue')+
+        kpi(an.v1avg.toFixed(3)+' m/s',t('pacing_h1'),'blue')+
+        kpi(an.v2avg.toFixed(3)+' m/s',t('pacing_h2'),'blue')+
+        kpi(an.ratio.toFixed(2),t('pacing_ratio'),an.ratio>1.05?'red':an.ratio<0.97?'green':'orange')+
+        kpi(an.consist.toFixed(1)+'%',t('pacing_reg'),an.consist>90?'green':an.consist>80?'orange':'red')+
+        kpi(an.maxDrop.toFixed(1)+'%',t('pacing_drop'),an.maxDrop>15?'red':an.maxDrop>8?'orange':'green')+
+        '</div>';
+    html+='<div style="padding:14px 20px;background:'+col+';color:#fff;border-radius:10px;font-size:.95rem;font-weight:600;margin:14px 0">'+t('lbl_profile')+'&nbsp;: '+st.label+' — '+st.desc+'</div>';
+    html+='<div class="ac-abox">';
+    an.comments.forEach(function(c){html+='<p>'+c+'</p>';});
+    html+='</div>';
+    html+=pacingLegend();
+    el.innerHTML=html;
+    var pb=document.getElementById('ac-profile');
+    if(pb) pb.innerHTML+='<div style="margin-left:auto;margin-right:auto"><span class="pstyle" style="background:'+col+'">'+st.label+'</span></div>';
+}
+
+function detectStyle(splits){
+    var cl=splits.length>1?splits.slice(1):splits;
+    if(!cl||cl.length<2)return{key:'unknown',label:'—',desc:'—'};
+    var vels=cl.map(function(s){return s.vel;}), n=vels.length, h=Math.floor(n/2);
+    var r1=avg(vels.slice(0,h)), r2=avg(vels.slice(h)), ratio=r1/(r2||1);
+    var cv=stddev(vels)/avg(vels)*100;
+    var ld=n>1?Math.abs(pct(vels[n-1],vels[0])):0;
+    if(ratio>1.12) return{key:'sprinter',label:t('prof_sprinter'),desc:t('prof_sprinter_desc')};
+    if(ratio<0.96) return{key:'endurance',label:t('prof_negative'),desc:t('prof_negative_desc')};
+    if(cv<4)       return{key:'regular',label:t('prof_elite'),desc:t('prof_elite_desc')};
+    if(ld>18)      return{key:'unstable',label:t('prof_fatigue'),desc:t('prof_fatigue_desc')};
+    return{key:'regular',label:t('prof_balanced'),desc:t('prof_balanced_desc')};
+}
+
+function analyzeRace(splits){
+    /* L1 (START) exclu — on travaille sur CLEAN + FINISH */
+    var cl=splits.length>1?splits.slice(1):splits;
+    var n=cl.length, vels=cl.map(function(s){return s.vel;}), h=Math.floor(n/2);
+    var v1=vels.slice(0,h), v2=vels.slice(h);
+    var v1avg=avg(v1), v2avg=avg(v2), ratio=v2avg>0?v1avg/v2avg:1;
+    var vMax=Math.max.apply(null,vels), vMin=Math.min.apply(null,vels);
+    var maxDrop=vMax>0?Math.abs(pct(vMin,vMax)):0;
+    var diffs=[]; for(var i=1;i<n;i++) diffs.push(Math.abs(vels[i]-vels[i-1]));
+    var consist=100-clamp(avg(diffs)/vMax*100*3,0,100);
+    var c=[];
+    if(ratio>1.10) c.push(t('obs_positive',{p:((ratio-1)*100).toFixed(0)}));
+    if(ratio<0.96) c.push(t('obs_negative'));
+    if(maxDrop>20) c.push(t('obs_fatigue',{p:maxDrop.toFixed(1)}));
+    if(consist>92) c.push(t('obs_regular'));
+    if(vels[0]===vMax) c.push(t('obs_explosive'));
+    if(vels[n-1]===vMax) c.push(t('obs_finish'));
+    if(!c.length) c.push(t('obs_balanced'));
+    return{v1avg:v1avg, v2avg:v2avg, ratio:ratio, consist:consist, maxDrop:maxDrop, comments:c};
+}
+
+/* ─── GRAPHIQUES ─── */
+function renderCharts(splits, strokes){
+    if(!splits.length)return;
+    var labels=splits.map(function(s){return s.distance+'m';});
+    var vels=splits.map(function(s){return s.vel.toFixed(3);});
+    var spls=splits.map(function(s){return s.splitSec.toFixed(2);});
+    var loss=splits.map(function(s){return s.perteCum.toFixed(1);});
+    var v0=splits[0].vel;
+    var fat=splits.map(function(s){return v0>0?(s.vel/v0*100).toFixed(1):100;});
+
+    ['velocity','splits','loss','fatigue','velStr','strLen'].forEach(function(k){
+        if(AC.charts[k]){AC.charts[k].destroy();delete AC.charts[k];}
+    });
+
+    /* Points colorés par phase : START=orange, FINISH=violet, CLEAN=bleu */
+    var ptColors=splits.map(function(s,i){
+        if(i===0) return 'rgba(245,158,11,1)';
+        if(i===splits.length-1) return 'rgba(139,92,246,1)';
+        return 'rgba(0,102,204,0.9)';
+    });
+    var ptRadius=splits.map(function(s,i){return (i===0||i===splits.length-1)?7:5;});
+
+    AC.charts.velocity=mkChartPhase('chart-velocity',labels,vels,t('chart_vel_lbl'),ptColors,ptRadius);
+    AC.charts.splits  =mkChart('chart-splits','bar',labels,spls,t('chart_spl_lbl'),'rgba(22,163,74,0.7)');
+    AC.charts.loss    =mkChart('chart-loss','line',labels,loss,t('chart_loss_lbl'),'rgba(220,38,38,0.8)');
+    AC.charts.fatigue =mkChart('chart-fatigue','line',labels,fat,t('chart_fat_lbl'),'rgba(217,119,6,0.8)');
+
+    // Strokes charts (only if any strokes entered)
+    var hasStrokes=strokes&&strokes.some(function(s){return s>0;});
+    if(hasStrokes){
+        var slArr=splits.map(function(s,i){return strokes[i]>0?s.legDist/strokes[i]:0;});
+        document.getElementById('box-vel-str').classList.remove('ac-hidden');
+        document.getElementById('box-str-len').classList.remove('ac-hidden');
+        var ctx1=document.getElementById('chart-vel-str').getContext('2d');
+        AC.charts.velStr=new Chart(ctx1,{type:'line',data:{labels:labels,datasets:[
+            {label:t('chart_vel_lbl'),data:vels,borderColor:'rgba(0,102,204,.9)',backgroundColor:'rgba(0,102,204,.1)',yAxisID:'y',borderWidth:2,tension:.3,fill:true},
+            {label:t('chart_strokes_lbl'),data:strokes,borderColor:'rgba(220,38,38,.9)',backgroundColor:'rgba(220,38,38,.1)',yAxisID:'y1',borderWidth:2,tension:.3}
+        ]},options:{responsive:true,plugins:{legend:{position:'top'}},scales:{
+            y:{type:'linear',position:'left',grid:{color:'#e8edf2'}},
+            y1:{type:'linear',position:'right',grid:{drawOnChartArea:false}}
+        }}});
+        AC.charts.strLen=mkChart('chart-str-len','bar',labels,slArr.map(function(v){return v.toFixed(2);}),t('chart_slen_lbl'),'rgba(22,163,74,.7)');
+    } else {
+        document.getElementById('box-vel-str').classList.add('ac-hidden');
+        document.getElementById('box-str-len').classList.add('ac-hidden');
+    }
+}
+
+function mkChart(id,type,labels,data,label,color){
+    var ctx=document.getElementById(id);
+    if(!ctx)return null;
+    return new Chart(ctx.getContext('2d'),{
+        type:type,
+        data:{labels:labels,datasets:[{label:label,data:data,borderColor:color,
+            backgroundColor:type==='bar'?color:color.replace(/[\d.]+\)$/,'0.15)'),
+            borderWidth:2,pointRadius:5,pointHoverRadius:7,tension:.3,fill:type==='line'}]},
+        options:{responsive:true,
+            plugins:{legend:{display:true,position:'top'},tooltip:{mode:'index'}},
+            scales:{y:{beginAtZero:false,grid:{color:'#e8edf2'}},x:{grid:{color:'#e8edf2'}}}}
+    });
+}
+function mkChartPhase(id,labels,data,label,ptColors,ptRadius){
+    var ctx=document.getElementById(id);
+    if(!ctx)return null;
+    return new Chart(ctx.getContext('2d'),{
+        type:'line',
+        data:{labels:labels,datasets:[{label:label,data:data,
+            borderColor:'rgba(0,102,204,0.8)',backgroundColor:'rgba(0,102,204,0.1)',
+            borderWidth:2,pointBackgroundColor:ptColors,pointRadius:ptRadius,pointHoverRadius:8,
+            tension:.3,fill:true}]},
+        options:{responsive:true,
+            plugins:{legend:{display:true,position:'top'},tooltip:{mode:'index'}},
+            scales:{y:{beginAtZero:false,grid:{color:'#e8edf2'}},x:{grid:{color:'#e8edf2'}}}}
+    });
+}
+
+/* ─── STROKES TAB ─── */
+function renderStrokesTab(splits, strokes){
+    var el=document.getElementById('ac-strokes-content');
+    var hasStr=strokes&&strokes.some(function(s){return s>0;});
+    if(!hasStr){
+        el.innerHTML='<p style="color:#6a8aa8;padding:20px 0">'+t('no_strokes_msg')+'</p>';
+        return;
+    }
+    var n=splits.length;
+    var slArr=[],srArr=[],swArr=[],efArr=[];
+    var tbody='';
+
+    splits.forEach(function(s,i){
+        var phase=getPhase(i,n);
+        var st=strokes[i]||1;
+        var sl=s.legDist/st, sr=s.splitSec>0?st/(s.splitSec/60):0;
+        var sw=s.splitSec+st, ef=sl*s.vel;
+        slArr.push(sl); srArr.push(sr); swArr.push(sw); efArr.push(ef);
+
+        var statBadge;
+        if(phase==='start'){
+            statBadge=phaseBadge('start');
+        } else {
+            /* Référence = slArr[1] (L2, premier CLEAN) */
+            var refSl=slArr.length>1?slArr[1]:slArr[0];
+            if(sl>=refSl*0.95) statBadge='<span class="badge badge-green">'+t('str_efficace')+'</span>';
+            else if(sl>=refSl*0.85) statBadge='<span class="badge badge-orange">'+t('str_stable')+'</span>';
+            else statBadge='<span class="badge badge-red">'+t('str_degrade')+'</span>';
+            if(phase==='finish') statBadge+=phaseBadge('finish');
+        }
+
+        var rowBg=phase==='start'?'background:#fffbeb':phase==='finish'?'background:#faf5ff':'';
+        tbody+='<tr style="'+rowBg+'">'+
+            '<td>L'+(i+1)+' ('+s.distance+'m)</td>'+
+            '<td>'+s.splitSec.toFixed(2)+'s</td>'+
+            '<td>'+(strokes[i]||'—')+'</td>'+
+            '<td>'+sr.toFixed(1)+'</td>'+
+            '<td>'+sl.toFixed(2)+'m</td>'+
+            '<td>'+sw.toFixed(1)+'</td>'+
+            '<td>'+ef.toFixed(3)+'</td>'+
+            '<td>'+statBadge+'</td>'+
+            '</tr>';
+    });
+
+    /* Moyennes sur CLEAN + FINISH uniquement (L1 exclu) */
+    var cleanSl=slArr.slice(1), cleanSr=srArr.slice(1), cleanSw=swArr.slice(1), cleanEf=efArr.slice(1);
+    var avgSl=avg(cleanSl.length?cleanSl:slArr);
+    var avgSr=avg(cleanSr.length?cleanSr:srArr);
+    var avgSw=avg(cleanSw.length?cleanSw:swArr);
+    var avgEf=avg(cleanEf.length?cleanEf:efArr);
+
+    /* Δ depuis L2 (premier CLEAN) → Ln */
+    var refSl=slArr.length>1?slArr[1]:slArr[0];
+    var refSr=srArr.length>1?srArr[1]:srArr[0];
+    var lastSl=slArr[slArr.length-1], lastSr=srArr[srArr.length-1];
+    var slDrop=pct(lastSl,refSl);
+    var srRise=pct(lastSr,refSr);
+
+    var narrHtml='';
+    if(slDrop<-10) narrHtml+='<p>'+t('str_obs_glisse',{p:Math.abs(slDrop).toFixed(0)})+'</p>';
+    if(srRise>10)  narrHtml+='<p>'+t('str_obs_freq',{p:srRise.toFixed(0)})+'</p>';
+    if(slDrop<-10&&srRise>10) narrHtml+='<p>'+t('str_obs_effondrement')+'</p>';
+    if(Math.abs(slDrop)<5&&Math.abs(srRise)<5) narrHtml+='<p>'+t('str_obs_stable')+'</p>';
+    if(!narrHtml) narrHtml='<p>'+t('str_obs_stable')+'</p>';
+
+    el.innerHTML=
+        '<p style="font-size:.8rem;color:#6a8aa8;margin:0 0 10px">'+t('clean_note')+'</p>'+
+        '<div class="ac-kpi-grid">'+
+            kpi(avgSr.toFixed(1)+' c/min',t('str_rate'),'blue')+
+            kpi(avgSl.toFixed(2)+'m',t('str_len'),'green')+
+            kpi(avgSw.toFixed(1),t('str_swolf'),'orange')+
+            kpi(avgEf.toFixed(3),t('str_eff'),'blue')+
+            kpi((slDrop>=0?'+':'')+slDrop.toFixed(1)+'%',t('str_sl_d'),lastSl>=refSl*.9?'green':'red')+
+            kpi((srRise>=0?'+':'')+srRise.toFixed(1)+'%',t('str_sr_d'),lastSr<=refSr*1.1?'green':'red')+
+        '</div>'+
+        '<div class="ac-table-wrap"><table class="ac-table"><thead><tr>'+
+            '<th>'+t('str_th_len')+'</th><th>'+t('str_th_split')+'</th><th>'+t('str_th_att')+'</th>'+
+            '<th>'+t('str_th_rate')+'</th><th>'+t('str_th_slength')+'</th><th>'+t('str_th_swolf')+'</th><th>'+t('str_th_eff')+'</th><th>'+t('str_th_stat')+'</th>'+
+        '</tr></thead><tbody>'+tbody+'</tbody></table></div>'+
+        '<div class="ac-abox">'+narrHtml+'</div>'+
+        strokesLegend();
+}
+
+/* ─── COMPARAISON ─── */
+document.getElementById('ac-btn-compare').addEventListener('click',function(){
+    var cmpSel=document.getElementById('ac-cmp-sel');
+    var rid2=cmpSel.value;
+    if(!rid2){alert(t('err_compare'));return;}
+    var opt=cmpSel.options[cmpSel.selectedIndex];
+    ajaxPost('ac_get_race_data',{
+        swimresultid:rid2,
+        date_competition:opt.dataset.date||'',
+        lieu_competition:opt.dataset.lieu||'',
+        nom_competition:opt.dataset.comp||'',
+        round:opt.dataset.round||''
+    },function(r){
+        if(!r||!r.result)return;
+        var sp2=computeSplits(r.splits||[]);
+        renderComparison(AC.splits||[], sp2, r.result);
+        document.getElementById('ac-cmp-results').classList.remove('ac-hidden');
+    });
+});
+
+function renderComparison(s1,s2,res2){
+    var maxLen=Math.max(s1.length,s2.length);
+    var tbody=document.getElementById('ac-cmp-tbody');
+    tbody.innerHTML='';
+    var labels=[],v1a=[],v2a=[],sp1a=[],sp2a=[];
+    for(var i=0;i<maxLen;i++){
+        var a=s1[i],b=s2[i];
+        var dist=a?a.distance:(b?b.distance:'—');
+        var sp1=a?a.splitSec:null, sp2=b?b.splitSec:null;
+        var vel1=a?a.vel:null, vel2=b?b.vel:null;
+        var delta=sp1&&sp2?(sp2-sp1).toFixed(2):'—';
+        var dv=vel1&&vel2?pct(vel2,vel1).toFixed(1)+'%':'—';
+        var adv='<span class="badge badge-blue">—</span>';
+        if(sp1&&sp2) adv=sp1<sp2?'<span class="badge badge-green">C1</span>':'<span class="badge badge-orange">C2</span>';
+        tbody.innerHTML+='<tr>'+
+            '<td>'+dist+'m</td>'+
+            '<td>'+(sp1?sp1.toFixed(2):'—')+'s</td>'+
+            '<td>'+(sp2?sp2.toFixed(2):'—')+'s</td>'+
+            '<td>'+(delta!=='—'?(parseFloat(delta)>=0?'+':'')+delta+'s':'—')+'</td>'+
+            '<td>'+dv+'</td><td>'+adv+'</td></tr>';
+        labels.push(dist+'m');
+        v1a.push(vel1?vel1.toFixed(3):0); v2a.push(vel2?vel2.toFixed(3):0);
+        sp1a.push(sp1?sp1.toFixed(2):0); sp2a.push(sp2?sp2.toFixed(2):0);
+    }
+    ['cmpV','cmpS'].forEach(function(k){if(AC.charts[k]){AC.charts[k].destroy();delete AC.charts[k];}});
+    var c1lbl=AC.data&&AC.data.result?AC.data.result.SWIMSTYLE_NAME:'C1';
+    var c2lbl=res2.SWIMSTYLE_NAME+' ('+res2.DateCompetition+')';
+    AC.charts.cmpV=new Chart(document.getElementById('chart-cmp-vel').getContext('2d'),{
+        type:'line',data:{labels:labels,datasets:[
+            {label:c1lbl,data:v1a,borderColor:'rgba(0,102,204,.9)',backgroundColor:'rgba(0,102,204,.1)',borderWidth:2,tension:.3,fill:true},
+            {label:c2lbl,data:v2a,borderColor:'rgba(220,38,38,.9)',backgroundColor:'rgba(220,38,38,.1)',borderWidth:2,tension:.3}
+        ]},options:{responsive:true,plugins:{legend:{position:'top'}}}
+    });
+    AC.charts.cmpS=new Chart(document.getElementById('chart-cmp-spl').getContext('2d'),{
+        type:'bar',data:{labels:labels,datasets:[
+            {label:'Splits '+c1lbl+' (s)',data:sp1a,backgroundColor:'rgba(0,102,204,.7)'},
+            {label:'Splits '+c2lbl+' (s)',data:sp2a,backgroundColor:'rgba(220,38,38,.7)'}
+        ]},options:{responsive:true,plugins:{legend:{position:'top'}}}
+    });
+}
+
+/* ─── PDF EXPORT — RAPPORT PROFESSIONNEL ─── */
+document.getElementById('ac-btn-pdf').addEventListener('click',function(){
+    var Pdf=window.jspdf?window.jspdf.jsPDF:(window.jsPDF||null);
+    if(!Pdf){alert('jsPDF non charge.');return;}
+    if(!AC.splits||!AC.splits.length){alert('Veuillez analyser une course d\'abord.');return;}
+    var doc=new Pdf({orientation:'landscape',unit:'mm',format:'a4'});
+    if(typeof doc.autoTable!=='function'){alert('Plugin AutoTable non charge.');return;}
+
+    var res=AC.data.result;
+    var splits=AC.splits;
+    var strokes=AC.strokes||[];
+    var PW=297,PH=210,MG=12,CW=PW-MG*2;
+    var y=MG;
+
+    /* ── Palette couleurs ── */
+    var C={
+        navy:[10,22,40],blue:[30,111,217],cyan:[0,180,216],
+        green:[16,185,129],amber:[245,158,11],red:[239,68,68],
+        purple:[139,92,246],indigo:[99,102,241],
+        bgCard:[240,247,255],border:[226,232,240],
+        textDk:[26,32,44],textMd:[74,85,104],textLt:[160,174,192],
+        white:[255,255,255],rowAlt:[240,247,255]
+    };
+    function fc(c){doc.setFillColor(c[0],c[1],c[2]);}
+    function dc(c){doc.setDrawColor(c[0],c[1],c[2]);}
+    function tc(c){doc.setTextColor(c[0],c[1],c[2]);}
+    function rst(){tc(C.textDk);dc(C.border);doc.setLineWidth(0.15);}
+
+    /* ── Page mgmt ── */
+    function newPage(){doc.addPage();y=MG+10;}
+    function needY(h){if(y+h>PH-12)newPage();}
+
+    /* ── Section header avec barre coloree ── */
+    function section(title){
+        needY(14);
+        fc(C.blue);doc.rect(MG,y,3,10,'F');
+        fc(C.bgCard);dc(C.border);doc.setLineWidth(0.15);
+        doc.rect(MG+3,y,CW-3,10,'FD');
+        tc(C.navy);doc.setFontSize(10);doc.setFont('helvetica','bold');
+        doc.text(title,MG+9,y+7);
+        dc(C.blue);doc.setLineWidth(0.4);
+        doc.line(MG,y+10,MG+CW,y+10);
+        rst();y+=14;
+    }
+
+    /* ── Pre-calcul des donnees ── */
+    var finalTime=splits[splits.length-1].cumTime;
+    var vels=splits.map(function(s){return s.vel;});
+    var vMax=Math.max.apply(null,vels),vMin=Math.min.apply(null,vels),vAvg=avg(vels);
+    var perteV=vMax>0?Math.abs((vMin-vMax)/vMax*100):0;
+    var roundLabel=formatRound(res.Round||'');
+    var styleRound=res.SWIMSTYLE_NAME+(roundLabel?' ['+roundLabel+']':'');
+    var nn=splits.length,hh=Math.floor(nn/2);
+    var v1av=avg(vels.slice(0,hh)),v2av=avg(vels.slice(hh));
+    var ratio=v2av>0?v1av/v2av:1;
+    var cvv=vAvg>0?stddev(vels)/vAvg*100:0;
+    var mxDrop=vMax>0?Math.abs((vMin-vMax)/vMax*100):0;
+    var dfs=[];for(var di=1;di<nn;di++)dfs.push(Math.abs(vels[di]-vels[di-1]));
+    var consist=100-Math.min(100,vMax>0?avg(dfs)/vMax*100*3:0);
+    var lDrop=nn>1?Math.abs((vels[nn-1]-vels[0])/vels[0]*100):0;
+    var sLabel,sDesc,sColor;
+    if(ratio>1.12){sLabel='Sprinter / Positive Split';sDesc='Depart explosif - declin progressif';sColor=C.amber;}
+    else if(ratio<0.96){sLabel='Negative Split';sDesc='Acceleration en 2eme moitie - strategie elite';sColor=C.green;}
+    else if(cvv<4){sLabel='Regularite Elite';sDesc='Pacing constant - excellent controle';sColor=C.blue;}
+    else if(lDrop>18){sLabel='Fatigue Precoce';sDesc='Chute severe en fin de course';sColor=C.red;}
+    else{sLabel='Pacing Equilibre';sDesc='Bonne gestion generale';sColor=C.indigo;}
+
+    /* ══════════════════════════════════
+       PAGE 1 : COVER + PROFIL + KPIs + SPLITS
+    ══════════════════════════════════ */
+
+    /* -- Bandeau de couverture -- */
+    fc(C.navy);doc.rect(0,0,PW,30,'F');
+    fc(C.cyan);doc.rect(0,29.5,PW,1,'F');
+    // Titre gauche
+    tc(C.white);doc.setFontSize(22);doc.setFont('helvetica','bold');
+    doc.text('ANALYSE DE COURSE',MG,13);
+    tc(C.cyan);doc.setFontSize(8.5);doc.setFont('helvetica','normal');
+    doc.text('Rapport d\'analyse de performance en natation',MG,20);
+    // Nageur droite
+    tc(C.white);doc.setFontSize(15);doc.setFont('helvetica','bold');
+    doc.text(res.NomComplet,PW-MG,12,{align:'right'});
+    tc([180,200,230]);doc.setFontSize(8);doc.setFont('helvetica','normal');
+    doc.text(styleRound+' | '+res.DateCompetition+' | '+res.LieuCompetition,PW-MG,18,{align:'right'});
+    doc.text('Temps final : '+finalTime+'   |   FINA Points : '+res.POINT_FINA_FINAL,PW-MG,24,{align:'right'});
+    rst();y=35;
+
+    /* -- Bande infos nageur -- */
+    fc([245,248,252]);dc(C.border);doc.setLineWidth(0.15);
+    doc.roundedRect(MG,y,CW,15,1.5,1.5,'FD');
+    var profCols=[
+        {x:MG+5,   l:'LICENCE',   v:String(res.LICENSE||'-')},
+        {x:MG+58,  l:'NATION',    v:String(res.NATION||'-')},
+        {x:MG+100, l:'CLUB',      v:String(res.CLUB_NAME||'').substring(0,24)},
+        {x:MG+175, l:'NAISSANCE', v:String(res.BIRTHDATE||'-')}
+    ];
+    profCols.forEach(function(c){
+        tc(C.textMd);doc.setFontSize(6);doc.setFont('helvetica','normal');doc.text(c.l,c.x,y+4.5);
+        tc(C.navy);doc.setFontSize(8.5);doc.setFont('helvetica','bold');doc.text(c.v,c.x,y+11);
+    });
+    // Badge competition
+    fc(C.blue);doc.roundedRect(MG+CW-67,y+1.5,63,12,2,2,'F');
+    tc(C.white);doc.setFontSize(7.5);doc.setFont('helvetica','bold');
+    doc.text(String(res.NomCompetition||'').substring(0,30),MG+CW-35.5,y+7,{align:'center'});
+    doc.setFontSize(6.5);doc.setFont('helvetica','normal');
+    doc.text(res.LieuCompetition+' - '+res.DateCompetition,MG+CW-35.5,y+12,{align:'center'});
+    rst();y+=19;
+
+    /* -- Cartes KPI (6 cartes couleur) -- */
+    var kpiData=[
+        {v:finalTime,             l:'Temps Final',    c:C.blue,   bg:[235,244,255]},
+        {v:vMax.toFixed(3)+' m/s',l:'Vitesse Max',    c:C.green,  bg:[236,253,245]},
+        {v:vAvg.toFixed(3)+' m/s',l:'Vitesse Moy.',   c:C.indigo, bg:[238,242,255]},
+        {v:vMin.toFixed(3)+' m/s',l:'Vitesse Min',    c:C.amber,  bg:[255,251,235]},
+        {v:perteV.toFixed(1)+'%', l:'Perte Vitesse',  c:C.red,    bg:[254,242,242]},
+        {v:String(splits.length), l:'Longueurs',      c:C.purple, bg:[245,243,255]}
+    ];
+    var kw=(CW-10)/6;
+    kpiData.forEach(function(k,i){
+        var kx=MG+i*(kw+2);
+        doc.setFillColor(k.bg[0],k.bg[1],k.bg[2]);
+        doc.setDrawColor(k.c[0],k.c[1],k.c[2]);doc.setLineWidth(0.4);
+        doc.roundedRect(kx,y,kw,19,2,2,'FD');
+        doc.setFillColor(k.c[0],k.c[1],k.c[2]);doc.rect(kx,y,kw,2.5,'F');
+        doc.setTextColor(k.c[0],k.c[1],k.c[2]);
+        doc.setFontSize(12);doc.setFont('helvetica','bold');
+        doc.text(k.v,kx+kw/2,y+13,{align:'center'});
+        tc(C.textMd);doc.setFontSize(6.5);doc.setFont('helvetica','normal');
+        doc.text(k.l,kx+kw/2,y+17.5,{align:'center'});
+    });
+    rst();y+=23;
+
+    /* -- Badge profil -- */
+    doc.setFillColor(sColor[0],sColor[1],sColor[2]);
+    doc.roundedRect(MG,y,80,7.5,1.5,1.5,'F');
+    tc(C.white);doc.setFontSize(7.5);doc.setFont('helvetica','bold');
+    doc.text('PROFIL : '+sLabel,MG+4,y+5.2);
+    tc(C.textMd);doc.setFontSize(7);doc.setFont('helvetica','normal');
+    doc.text(sDesc,MG+84,y+5.2);
+    rst();y+=11;
+
+    /* -- Tableau Splits -- */
+    section('Splits & Analyse de Vitesse');
+    doc.autoTable({
+        head:[['Distance','Tps Cumulatif','Split Reel','Vitesse m/s','m/min','Ecart L1','Perte Cumul.','Tendance']],
+        body:splits.map(function(s,i){
+            var t=i===0?'Depart':s.ecart>=-2?'+ Bon':s.ecart>=-8?'~ Stable':'- Declin';
+            return[s.distance+'m',s.cumTime,s.splitSec.toFixed(2)+'s',s.vel.toFixed(3),
+                   s.velMin.toFixed(2),(s.ecart>=0?'+':'')+s.ecart.toFixed(1)+'%',
+                   (s.perteCum>=0?'+':'')+s.perteCum.toFixed(1)+'%',t];
+        }),
+        startY:y,margin:{left:MG,right:MG},
+        styles:{fontSize:8,cellPadding:2.5,lineColor:C.border,lineWidth:0.1},
+        headStyles:{fillColor:C.navy,textColor:255,fontStyle:'bold',fontSize:7.5,cellPadding:3},
+        alternateRowStyles:{fillColor:C.rowAlt},
+        columnStyles:{0:{cellWidth:22,fontStyle:'bold'},2:{cellWidth:24},7:{cellWidth:20}},
+        didParseCell:function(d){
+            if(d.section!=='body')return;
+            if(d.column.index===7){
+                var v=d.cell.raw;
+                if(v==='Depart'||v.charAt(0)==='+')d.cell.styles.textColor=C.green;
+                else if(v.charAt(0)==='~')d.cell.styles.textColor=C.amber;
+                else if(v.charAt(0)==='-')d.cell.styles.textColor=C.red;
+            }
+            if(d.column.index===5){
+                var ec=parseFloat(d.cell.raw)||0;
+                if(ec>=-0.5)d.cell.styles.textColor=C.green;
+                else if(ec>=-8)d.cell.styles.textColor=C.amber;
+                else d.cell.styles.textColor=C.red;
+            }
+        }
+    });
+
+    /* ══════════════════════════════════
+       PAGE 2 : PACING & ANALYSE
+    ══════════════════════════════════ */
+    newPage();
+    section('Pacing & Analyse Tactique');
+
+    /* -- Grille stats 3 colonnes x 2 lignes -- */
+    var pStats=[
+        {l:'Moy. 1ere moitie', v:v1av.toFixed(3)+' m/s'},
+        {l:'Moy. 2eme moitie', v:v2av.toFixed(3)+' m/s'},
+        {l:'Ratio 1ere / 2eme',v:ratio.toFixed(2)},
+        {l:'Regularite',       v:consist.toFixed(1)+'%'},
+        {l:'Chute max vitesse',v:mxDrop.toFixed(1)+'%'},
+        {l:'Variabilite (CV)', v:cvv.toFixed(1)+'%'}
+    ];
+    var psW=(CW-8)/3;
+    for(var si=0;si<6;si++){
+        var sx=MG+(si%3)*(psW+4),sy2=y+Math.floor(si/3)*16;
+        fc(C.bgCard);dc(C.border);doc.setLineWidth(0.15);
+        doc.roundedRect(sx,sy2,psW,14,1.5,1.5,'FD');
+        // Barre top coloree
+        fc(si<3?C.blue:C.indigo);doc.rect(sx,sy2,psW,2,'F');
+        tc(C.textMd);doc.setFontSize(6.5);doc.setFont('helvetica','normal');
+        doc.text(pStats[si].l,sx+4,sy2+6.5);
+        tc(C.navy);doc.setFontSize(10.5);doc.setFont('helvetica','bold');
+        doc.text(pStats[si].v,sx+4,sy2+12.5);
+    }
+    rst();y+=36;
+
+    /* -- Banniere profil -- */
+    needY(12);
+    doc.setFillColor(sColor[0],sColor[1],sColor[2]);
+    doc.roundedRect(MG,y,CW,10,2,2,'F');
+    tc(C.white);doc.setFontSize(9);doc.setFont('helvetica','bold');
+    doc.text('Profil : '+sLabel+' — '+sDesc,MG+6,y+7);
+    rst();y+=14;
+
+    /* -- Boite Observations -- */
+    var coms=[];
+    if(ratio>1.10)coms.push('Positive split : la 1ere moitie est '+((ratio-1)*100).toFixed(0)+'% plus rapide que la 2eme — sortie trop rapide.');
+    if(ratio<0.96)coms.push('Negative split : acceleration en 2eme moitie — strategie typiquement elite.');
+    if(mxDrop>20) coms.push('Alerte fatigue : chute de vitesse de '+mxDrop.toFixed(1)+'% detectee en cours de course.');
+    if(consist>92)coms.push('Regularite excellente : faible variation de vitesse entre les longueurs.');
+    if(vels[0]===vMax)coms.push('La longueur de depart est la plus rapide — profil explosif.');
+    if(vels[nn-1]===vMax)coms.push('La derniere longueur est la plus rapide — excellent finish.');
+    if(!coms.length)coms.push('Pacing global equilibre — aucune anomalie majeure detectee.');
+    var obsH=coms.length*7+13;
+    needY(obsH+4);
+    fc(C.bgCard);dc(C.border);doc.setLineWidth(0.15);
+    doc.roundedRect(MG,y,CW,obsH,2,2,'FD');
+    // Titre observations
+    fc(C.blue);doc.rect(MG,y,CW,8,'F');
+    tc(C.white);doc.setFontSize(8.5);doc.setFont('helvetica','bold');
+    doc.text('Observations & Interpretations',MG+5,y+5.5);
+    tc(C.textDk);doc.setFontSize(8);doc.setFont('helvetica','normal');
+    coms.forEach(function(c,ci){
+        doc.text('*  '+c,MG+5,y+13+ci*7);
+    });
+    rst();y+=obsH+8;
+
+    /* ══════════════════════════════════
+       PAGE 3 : GRAPHIQUES
+    ══════════════════════════════════ */
+    newPage();
+    section('Graphiques de Performance');
+    var cIds=['chart-velocity','chart-splits','chart-loss','chart-fatigue','chart-vel-str','chart-str-len'];
+    var cTitles=['Vitesse par longueur (m/s)','Splits reels (secondes)','Perte de performance (%)','Courbe de fatigue (vitesse norm. %)','Vitesse vs Attaques de bras','Stroke Length par longueur (m)'];
+    var activeC=[];
+    cIds.forEach(function(cid,ci){
+        var cv3=document.getElementById(cid);
+        if(!cv3||cv3.closest('.ac-hidden'))return;
+        try{activeC.push({img:cv3.toDataURL('image/png'),title:cTitles[ci]});}catch(e){}
+    });
+    if(activeC.length){
+        var chW=(CW-6)/2,chH=64,chx=MG,chy=y,chc=0;
+        activeC.forEach(function(ch){
+            if(chy+chH+12>PH-12){
+                newPage();
+                section('Graphiques (suite)');
+                chx=MG;chy=y;chc=0;
+            }
+            // Cadre + titre
+            fc(C.bgCard);dc(C.border);doc.setLineWidth(0.15);
+            doc.roundedRect(chx,chy,chW,chH+8,2,2,'FD');
+            // Header du graphique
+            fc(C.navy);doc.rect(chx,chy,chW,7,'F');
+            // Coins arrondis pour le header (hack visuel)
+            fc(C.navy);doc.rect(chx,chy,4,4,'F');
+            fc(C.navy);doc.rect(chx+chW-4,chy,4,4,'F');
+            tc(C.white);doc.setFontSize(7.5);doc.setFont('helvetica','bold');
+            doc.text(ch.title,chx+chW/2,chy+5,{align:'center'});
+            // Image graphique
+            doc.addImage(ch.img,'PNG',chx+1,chy+8,chW-2,chH-1);
+            rst();
+            chx+=chW+6;chc++;
+            if(chc>=2){chx=MG;chy+=chH+14;chc=0;}
+        });
+    }
+
+    /* ══════════════════════════════════
+       PAGE STROKES (optionnelle)
+    ══════════════════════════════════ */
+    var hasStr2=strokes.some(function(s){return s>0;});
+    if(hasStr2){
+        newPage();
+        section('Analyse des Attaques de Bras (Strokes)');
+        var slA=[],srA=[],swA=[],efA=[];
+        var stRows=splits.map(function(s,i){
+            var nStr=strokes[i]||1;
+            var sl2=s.legDist/nStr,sr2=s.splitSec>0?nStr/(s.splitSec/60):0;
+            var sw2=s.splitSec+nStr,ef2=sl2*s.vel;
+            slA.push(sl2);srA.push(sr2);swA.push(sw2);efA.push(ef2);
+            var bk=i===0?'Reference':sl2>=slA[0]*.95?'Efficace':sl2>=slA[0]*.85?'~Stable':'Degrade';
+            return['L'+(i+1)+' ('+s.distance+'m)',s.splitSec.toFixed(2)+'s',String(strokes[i]||'-'),
+                   sr2.toFixed(1),sl2.toFixed(2)+'m',sw2.toFixed(1),ef2.toFixed(3),bk];
+        });
+        // KPI Strokes
+        var skData=[
+            {v:avg(srA).toFixed(1)+' c/min',l:'Stroke Rate moy.',c:C.blue,  bg:[235,244,255]},
+            {v:avg(slA).toFixed(2)+'m',      l:'Stroke Length moy.',c:C.green, bg:[236,253,245]},
+            {v:avg(swA).toFixed(1),          l:'SWOLF moy.',       c:C.amber, bg:[255,251,235]},
+            {v:avg(efA).toFixed(3),          l:'Eff. Index moy.',  c:C.indigo,bg:[238,242,255]},
+            {v:(slA[slA.length-1]/slA[0]*100-100).toFixed(1)+'%',l:'Delta SL (L1->Ln)',
+             c:slA[slA.length-1]>=slA[0]*.9?C.green:C.red,bg:slA[slA.length-1]>=slA[0]*.9?[236,253,245]:[254,242,242]},
+            {v:(srA[srA.length-1]/srA[0]*100-100).toFixed(1)+'%',l:'Delta SR (L1->Ln)',
+             c:srA[srA.length-1]<=srA[0]*1.1?C.green:C.amber,bg:[255,251,235]}
+        ];
+        var skw=(CW-10)/6;
+        skData.forEach(function(k,i){
+            var kx=MG+i*(skw+2);
+            doc.setFillColor(k.bg[0],k.bg[1],k.bg[2]);
+            doc.setDrawColor(k.c[0],k.c[1],k.c[2]);doc.setLineWidth(0.4);
+            doc.roundedRect(kx,y,skw,19,2,2,'FD');
+            doc.setFillColor(k.c[0],k.c[1],k.c[2]);doc.rect(kx,y,skw,2.5,'F');
+            doc.setTextColor(k.c[0],k.c[1],k.c[2]);
+            doc.setFontSize(11);doc.setFont('helvetica','bold');
+            doc.text(k.v,kx+skw/2,y+13,{align:'center'});
+            tc(C.textMd);doc.setFontSize(6.5);doc.setFont('helvetica','normal');
+            doc.text(k.l,kx+skw/2,y+17.5,{align:'center'});
+        });
+        rst();y+=23;
+        // Tableau strokes
+        doc.autoTable({
+            head:[['Longueur','Split (s)','Attaques','Rate (c/min)','Stroke Len. (m)','SWOLF','Eff. Index','Statut']],
+            body:stRows,startY:y,margin:{left:MG,right:MG},
+            styles:{fontSize:8,cellPadding:2.5,lineColor:C.border,lineWidth:0.1},
+            headStyles:{fillColor:C.navy,textColor:255,fontStyle:'bold',fontSize:7.5,cellPadding:3},
+            alternateRowStyles:{fillColor:C.rowAlt},
+            columnStyles:{0:{cellWidth:30,fontStyle:'bold'},7:{cellWidth:22}},
+            didParseCell:function(d){
+                if(d.section!=='body'||d.column.index!==7)return;
+                var v=d.cell.raw;
+                if(v==='Efficace'||v==='Reference')d.cell.styles.textColor=C.green;
+                else if(v==='~Stable')d.cell.styles.textColor=C.amber;
+                else d.cell.styles.textColor=C.red;
+            }
+        });
+        y=doc.lastAutoTable.finalY+7;
+        // Interpretation
+        var slDrop2=slA.length>1?pct(slA[slA.length-1],slA[0]):0;
+        var srRise2=srA.length>1?pct(srA[srA.length-1],srA[0]):0;
+        var interp=[];
+        if(slDrop2<-10)interp.push('Perte de glisse : stroke length reduit de '+Math.abs(slDrop2).toFixed(0)+'% — fatigue technique.');
+        if(srRise2>10) interp.push('Augmentation des attaques : +'+srRise2.toFixed(0)+'% — compensation par frequence de bras.');
+        if(slDrop2<-10&&srRise2>10)interp.push('Effondrement technique confirme : la degradation est significative.');
+        if(Math.abs(slDrop2)<5&&Math.abs(srRise2)<5)interp.push('Technique stable : stroke length et rate maintenus tout au long de la course.');
+        if(!interp.length)interp.push('Analyse strokes calculee avec succes.');
+        if(interp.length){
+            var intH=interp.length*7+13;
+            needY(intH+4);
+            fc(C.bgCard);dc(C.border);doc.setLineWidth(0.15);
+            doc.roundedRect(MG,y,CW,intH,2,2,'FD');
+            fc(C.indigo);doc.rect(MG,y,CW,8,'F');
+            tc(C.white);doc.setFontSize(8.5);doc.setFont('helvetica','bold');
+            doc.text('Interpretation Technique',MG+5,y+5.5);
+            tc(C.textDk);doc.setFontSize(8);doc.setFont('helvetica','normal');
+            interp.forEach(function(t,ti){doc.text('*  '+t,MG+5,y+13+ti*7);});
+            rst();
+        }
+    }
+
+    /* ── En-tetes & Pieds de page sur toutes les pages ── */
+    var totalPages=doc.getNumberOfPages();
+    for(var pg=1;pg<=totalPages;pg++){
+        doc.setPage(pg);
+        // Pied de page
+        fc(C.navy);doc.rect(0,PH-8,PW,8,'F');
+        tc([140,160,185]);doc.setFontSize(6.5);doc.setFont('helvetica','normal');
+        doc.text('Rapport genere le '+new Date().toLocaleDateString('fr-FR')+' | '+res.NomComplet,MG,PH-3.5);
+        doc.text('Page '+pg+' / '+totalPages,PW-MG,PH-3.5,{align:'right'});
+        // En-tete pages 2+
+        if(pg>1){
+            fc(C.navy);doc.rect(0,0,PW,8,'F');
+            fc(C.cyan);doc.rect(0,7.8,PW,0.5,'F');
+            tc(C.white);doc.setFontSize(7);doc.setFont('helvetica','bold');
+            doc.text('ANALYSE DE COURSE - NATATION',MG,5.5);
+            doc.setFont('helvetica','normal');
+            doc.text(res.NomComplet+' | '+styleRound,PW-MG,5.5,{align:'right'});
+        }
+    }
+    rst();
+    doc.save('analyse_'+res.NomComplet.replace(/\s+/g,'_')+'_'+res.DateCompetition+'.pdf');
+});
+
+/* ─── TABS ─── */
+document.querySelectorAll('.ac-tab').forEach(function(tab){
+    tab.addEventListener('click',function(){
+        var t=this.dataset.tab;
+        document.querySelectorAll('.ac-tab').forEach(function(e){e.classList.remove('active');});
+        document.querySelectorAll('.ac-tab-content').forEach(function(e){e.classList.remove('active');});
+        this.classList.add('active');
+        document.getElementById('tab-'+t).classList.add('active');
+    });
+});
+
+/* ─── AJAX ─── */
+function ajaxPost(action,data,cb){
+    data.action=action; data.nonce=AC.nonce;
+    var fd=new FormData();
+    Object.keys(data).forEach(function(k){fd.append(k,data[k]);});
+    fetch(AC.ajaxurl,{method:'POST',body:fd,credentials:'same-origin'})
+        .then(function(r){return r.json();})
+        .then(function(r){cb(r.success?r.data:null);})
+        .catch(function(){cb(null);});
+}
+
+/* ─── LOADING ─── */
+var _loadEl;
+function showLoading(){
+    _loadEl=document.createElement('div');
+    _loadEl.className='ac-card ac-loading';
+    _loadEl.textContent=t('loading');
+    document.getElementById('acw').appendChild(_loadEl);
+}
+function hideLoading(){if(_loadEl&&_loadEl.parentNode)_loadEl.parentNode.removeChild(_loadEl);}
+
+/* ─── BASCULE DE LANGUE ─── */
+window.setAcLang=function(lang){
+    AC.lang=lang;
+    try{localStorage.setItem('ac_lang',lang);}catch(e){}
+    var rtl=lang==='ar';
+    var wrap=document.getElementById('acw');
+    wrap.setAttribute('dir',rtl?'rtl':'ltr');
+    wrap.classList.toggle('rtl',rtl);
+    // Éléments statiques avec data-i18n
+    wrap.querySelectorAll('[data-i18n]').forEach(function(el){
+        el.textContent=t(el.dataset.i18n);
+    });
+    // Placeholder du champ de recherche
+    var si=document.getElementById('ac-search-swimmer');
+    if(si) si.placeholder=t('placeholder_swimmer');
+    // Options par défaut des selects
+    var rs=document.getElementById('ac-race-sel');
+    if(rs&&rs.options[0]&&!rs.options[0].value) rs.options[0].text=t('opt_race');
+    var cs=document.getElementById('ac-cmp-sel');
+    if(cs&&cs.options[0]&&!cs.options[0].value) cs.options[0].text=t('opt_compare');
+    // Boutons de langue actif/inactif
+    document.querySelectorAll('.ac-lang-btn').forEach(function(btn){
+        btn.classList.toggle('active',btn.dataset.lang===lang);
+    });
+    // Re-rendu si les résultats sont affichés
+    if(AC.splits&&AC.splits.length&&!document.getElementById('ac-results-wrap').classList.contains('ac-hidden')){
+        renderAll(AC.data.result,AC.splits,AC.strokes||[]);
+    }
+    // Mettre à jour les badges dans la grille si elle est affichée
+    if(!document.getElementById('ac-entry-wrap').classList.contains('ac-hidden')){
+        document.querySelectorAll('.badge-green').forEach(function(b){
+            if(b.textContent.indexOf('✓')>=0) b.textContent=t('badge_sql');
+        });
+        document.querySelectorAll('.badge-gray, .badge-orange').forEach(function(b){
+            if(b.textContent!==t('badge_sql')) b.textContent=t('badge_manual');
+        });
+    }
+};
+
+// Initialisation depuis localStorage
+(function(){
+    var saved;
+    try{saved=localStorage.getItem('ac_lang');}catch(e){}
+    window.setAcLang(saved||'en');
+})();
+
+})();
+</script>
+
+    <?php
+    return ob_get_clean();
+}
+
+/* ═══════════════════════════════════════════
+   AJAX HANDLERS
+═══════════════════════════════════════════ */
+
+add_action('wp_ajax_ac_search_swimmers',        'ac_search_swimmers_cb');
+add_action('wp_ajax_nopriv_ac_search_swimmers', 'ac_search_swimmers_cb');
+function ac_search_swimmers_cb(){
+    global $wpdb;
+    check_ajax_referer('analyse_course_nonce','nonce');
+    $q = sanitize_text_field($_POST['q'] ?? '');
+    if(strlen($q)<2){ wp_send_json_error(); return; }
+    $like = '%'.$wpdb->esc_like($q).'%';
+    $rows = $wpdb->get_results($wpdb->prepare(
+        "SELECT DISTINCT LICENSE, NomComplet, NomCompletAR, NATION, CLUB_NAME
+         FROM resultats_competitions
+         WHERE NomComplet LIKE %s OR NomCompletAR LIKE %s OR LICENSE LIKE %s
+         ORDER BY NomComplet LIMIT 20",
+        $like, $like, $like
+    ), ARRAY_A);
+    wp_send_json_success($rows);
+}
+
+// ── TOUTES les courses + comptage des splits réels ──
+add_action('wp_ajax_ac_get_races',        'ac_get_races_cb');
+add_action('wp_ajax_nopriv_ac_get_races', 'ac_get_races_cb');
+function ac_get_races_cb(){
+    global $wpdb;
+    check_ajax_referer('analyse_course_nonce','nonce');
+    $license = sanitize_text_field($_POST['license'] ?? '');
+    // LEFT JOIN Split to count existing splits per race (composite key)
+    $rows = $wpdb->get_results($wpdb->prepare(
+        "SELECT rc.SWIMRESULTID, rc.DateCompetition, rc.SWIMSTYLE_NAME, rc.TEMPS,
+                rc.NomCompetition, rc.LieuCompetition, rc.POINT_FINA_FINAL,
+                rc.Round, rc.bassin, rc.IndivRelay,
+                COUNT(s.id) AS split_count
+         FROM resultats_competitions rc
+         LEFT JOIN Split s
+            ON  s.SWIMRESULTID    = rc.SWIMRESULTID
+            AND s.DateCompetition = rc.DateCompetition
+            AND s.LieuCompetition = rc.LieuCompetition
+            AND s.NomCompetition  = rc.NomCompetition
+         WHERE rc.LICENSE = %s
+         GROUP BY rc.SWIMRESULTID, rc.DateCompetition, rc.LieuCompetition, rc.NomCompetition, rc.Round
+         ORDER BY rc.DateCompetition DESC, rc.Round DESC, rc.SWIMRESULTID DESC",
+        $license
+    ), ARRAY_A);
+    wp_send_json_success($rows);
+}
+
+// ── Données d'une course + splits (peut être vide) ──
+add_action('wp_ajax_ac_get_race_data',        'ac_get_race_data_cb');
+add_action('wp_ajax_nopriv_ac_get_race_data', 'ac_get_race_data_cb');
+function ac_get_race_data_cb(){
+    global $wpdb;
+    check_ajax_referer('analyse_course_nonce','nonce');
+    $rid   = intval($_POST['swimresultid']     ?? 0);
+    $date  = sanitize_text_field($_POST['date_competition'] ?? '');
+    $lieu  = sanitize_text_field($_POST['lieu_competition'] ?? '');
+    $comp  = sanitize_text_field($_POST['nom_competition']  ?? '');
+    $round = sanitize_text_field($_POST['round']            ?? '');
+    if(!$rid){ wp_send_json_error(); return; }
+
+    // Fetch result row with full composite key
+    if($date!==''&&$lieu!==''&&$comp!==''){
+        if($round!==''){
+            $result = $wpdb->get_row($wpdb->prepare(
+                "SELECT * FROM resultats_competitions
+                 WHERE SWIMRESULTID=%d AND DateCompetition=%s AND LieuCompetition=%s AND NomCompetition=%s AND Round=%s
+                 LIMIT 1",
+                $rid,$date,$lieu,$comp,$round
+            ),ARRAY_A);
+        } else {
+            $result = $wpdb->get_row($wpdb->prepare(
+                "SELECT * FROM resultats_competitions
+                 WHERE SWIMRESULTID=%d AND DateCompetition=%s AND LieuCompetition=%s AND NomCompetition=%s
+                 LIMIT 1",
+                $rid,$date,$lieu,$comp
+            ),ARRAY_A);
+        }
+        // Splits — may be empty, that is OK
+        $splits = $wpdb->get_results($wpdb->prepare(
+            "SELECT DISTANCE, SWIMTIME FROM Split
+             WHERE SWIMRESULTID=%d AND DateCompetition=%s AND LieuCompetition=%s AND NomCompetition=%s
+             ORDER BY DISTANCE ASC",
+            $rid,$date,$lieu,$comp
+        ),ARRAY_A);
+    } else {
+        $result = $wpdb->get_row($wpdb->prepare(
+            "SELECT * FROM resultats_competitions WHERE SWIMRESULTID=%d LIMIT 1",$rid),ARRAY_A);
+        $splits = $wpdb->get_results($wpdb->prepare(
+            "SELECT DISTANCE, SWIMTIME FROM Split WHERE SWIMRESULTID=%d ORDER BY DISTANCE ASC",$rid),ARRAY_A);
+    }
+
+    if(!$result){ wp_send_json_error(); return; }
+    // $splits can be [] — frontend handles that gracefully
+    wp_send_json_success(['result'=>$result,'splits'=>$splits?$splits:[]]);
+}
+
+/* ═══════════════════════════════════════════
+   ENQUEUE
+═══════════════════════════════════════════ */
+add_action('wp_enqueue_scripts','ac_enqueue_libs');
+function ac_enqueue_libs(){
+    wp_enqueue_script('chartjs','https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js',[],null,true);
+    wp_enqueue_script('jspdf','https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',[],null,true);
+    wp_enqueue_script('jspdf-autotable','https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js',['jspdf'],null,true);
+}
